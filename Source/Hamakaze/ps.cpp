@@ -1278,6 +1278,7 @@ BOOL KDUOpenAndPatchThreads(
     HANDLE* handles = NULL;
     PVOID procBuffer;
     PSYSTEM_PROCESS_INFORMATION pCurrentProcess;
+	BOOL critError = FALSE;
 
     *ThreadHandles = NULL;
     *ThreadHandleCount = 0;
@@ -1289,10 +1290,9 @@ BOOL KDUOpenAndPatchThreads(
     }
 
     // traverse the system information structures to find TargetProcessId
-    PSYSTEM_PROCESS_INFORMATION pCurrentProcess = (PSYSTEM_PROCESS_INFORMATION)procBuffer;
-    int threadCount = 0;
-    int err = 0;
-    bool critError = false;
+    pCurrentProcess = (PSYSTEM_PROCESS_INFORMATION)procBuffer;
+    threadCount = 0;
+    err = 0;
 
     while (TRUE) {
         // check if this entry matches the target process
@@ -1332,7 +1332,7 @@ BOOL KDUOpenAndPatchThreads(
                     }
                     else {
                         printf_s("[!] Failed to set thread handle %p to THREAD_ALL_ACCESS.\r\n", hThread);
-                        critError = true;
+                        critError = TRUE;
 						break; // erroring on SetAccessRights sometimes creates a bsod when continung -> stop processing further threads
                     }
                 }
