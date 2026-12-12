@@ -4,9 +4,9 @@
 *
 *  TITLE:       SUP.CPP
 *
-*  VERSION:     1.50
+*  VERSION:     1.51
 *
-*  DATE:        19 Jul 2026
+*  DATE:        21 Nov 2026
 *
 *  Program global support routines.
 *
@@ -697,142 +697,6 @@ BOOLEAN supVerifyMappedImageMatchesChecksum(
     return (CheckSum == HeaderSum);
 }
 
-typedef struct _REGSTACK_ENTRY {
-    WCHAR SubKey[MAX_PATH + 1];
-} REGSTACK_ENTRY, * PREGSTACK_ENTRY;
-
-/*
-* supxDeleteKeyTreeWorker
-*
-* Purpose:
-*
-* Delete key and it subkeys/values.
-*
-*/
-BOOL supxDeleteKeyTreeWorker(
-    _In_ HKEY hKeyRoot,
-    _In_ LPWSTR lpSubKey
-)
-{
-    HKEY hKey;
-    LONG lResult;
-    DWORD dwSize;
-    FILETIME ftWrite;
-    WCHAR szName[MAX_PATH + 1];
-    WCHAR workingPath[MAX_PATH * 2];
-    USHORT depthStack[256]; // depth (path length in WCHARs, excluding terminator)
-    INT sp = -1;
-    SIZE_T baseLen, curLen;
-    SIZE_T nameLen;
-    BOOL hasTrailingSlash;
-    PWCHAR p;
-
-    if (lpSubKey == NULL || lpSubKey[0] == 0)
-        return FALSE;
-
-    RtlSecureZeroMemory(depthStack, sizeof(depthStack));
-    _strncpy(workingPath, RTL_NUMBER_OF(workingPath), lpSubKey, RTL_NUMBER_OF(workingPath) - 1);
-
-    //
-    // Try fast delete first.
-    //
-    lResult = RegDeleteKey(hKeyRoot, workingPath);
-    if (lResult == ERROR_SUCCESS || lResult == ERROR_FILE_NOT_FOUND)
-        return TRUE;
-
-    lResult = RegOpenKeyEx(hKeyRoot, workingPath, 0, KEY_READ, &hKey);
-    if (lResult != ERROR_SUCCESS) {
-        if (lResult == ERROR_FILE_NOT_FOUND)
-            return TRUE;
-        return FALSE;
-    }
-    RegCloseKey(hKey);
-
-    //
-    // Normalize base path: remove trailing backslashes (keep root form if any).
-    //
-    baseLen = _strlen(workingPath);
-    while (baseLen > 0 && workingPath[baseLen - 1] == L'\\') {
-        workingPath[baseLen - 1] = 0;
-        baseLen--;
-    }
-    if (baseLen == 0)
-        return FALSE;
-
-    ++sp;
-    depthStack[sp] = (USHORT)baseLen;
-
-    while (sp >= 0) {
-
-        curLen = depthStack[sp];
-        workingPath[curLen] = 0;
-
-        lResult = RegOpenKeyEx(hKeyRoot, workingPath, 0, KEY_READ, &hKey);
-        if (lResult != ERROR_SUCCESS) {
-            if (lResult == ERROR_FILE_NOT_FOUND) {
-                sp--;
-                continue;
-            }
-            return FALSE;
-        }
-
-        dwSize = MAX_PATH;
-        lResult = RegEnumKeyEx(hKey, 0, szName, &dwSize, NULL, NULL, NULL, &ftWrite);
-
-        if (lResult == ERROR_NO_MORE_ITEMS) {
-
-            RegCloseKey(hKey);
-            RegDeleteKey(hKeyRoot, workingPath);
-            sp--;
-            continue;
-        }
-
-        if (lResult != ERROR_SUCCESS) {
-            RegCloseKey(hKey);
-            return FALSE;
-        }
-
-        RegCloseKey(hKey);
-
-        //
-        // Append child: workingPath + '\' + child + '\'.
-        //
-        nameLen = dwSize;
-        hasTrailingSlash = (curLen > 0 && workingPath[curLen - 1] == L'\\');
-
-        //
-        // Ensure capacity: base + optional '\' + name + optional '\' + 0.
-        //
-        if (curLen + (hasTrailingSlash ? 0 : 1) + nameLen + 1 + 1 >= RTL_NUMBER_OF(workingPath))
-            return FALSE;
-
-        p = workingPath + curLen;
-        if (!hasTrailingSlash) {
-            *p++ = L'\\';
-            curLen++;
-        }
-
-        _strncpy(p, RTL_NUMBER_OF(workingPath) - curLen, szName, nameLen);
-        p[nameLen] = 0;
-        curLen += nameLen;
-
-        //
-        // Add trailing backslash to simplify appending next level.
-        //
-        p = workingPath + curLen;
-        *p++ = L'\\';
-        *p = 0;
-        curLen++;
-
-        if (++sp >= (INT)RTL_NUMBER_OF(depthStack))
-            return FALSE;
-
-        depthStack[sp] = (USHORT)curLen;
-    }
-
-    return TRUE;
-}
-
 /*
 * supRegDeleteKeyTree
 *
@@ -840,24 +704,31 @@ BOOL supxDeleteKeyTreeWorker(
 *
 * Delete key and all it subkeys/values.
 *
-* Remark:
-*
-* SubKey should not be longer than 260 chars.
-*
 */
 BOOL supRegDeleteKeyTree(
     _In_ HKEY hKeyRoot,
     _In_ LPCWSTR lpSubKey)
 {
-    WCHAR szKeyName[MAX_PATH * 2];
+    LSTATUS result;
+    SIZE_T length;
 
-    if (lpSubKey == NULL)
+    if (lpSubKey == NULL ||
+        FAILED(StringCchLength(lpSubKey, MAX_PATH * 2, &length)) ||
+        length == 0)
+    {
+        SetLastError(ERROR_INVALID_PARAMETER);
         return FALSE;
+    }
 
-    RtlSecureZeroMemory(szKeyName, sizeof(szKeyName));
-    _strncpy(szKeyName, RTL_NUMBER_OF(szKeyName), lpSubKey, RTL_NUMBER_OF(szKeyName) - 1);
+    result = RegDeleteTree(hKeyRoot, lpSubKey);
+    if (result == ERROR_SUCCESS)
+        result = RegDeleteKey(hKeyRoot, lpSubKey);
 
-    return supxDeleteKeyTreeWorker(hKeyRoot, szKeyName);
+    if (result == ERROR_FILE_NOT_FOUND)
+        result = ERROR_SUCCESS;
+
+    SetLastError((DWORD)result);
+    return result == ERROR_SUCCESS;
 }
 
 /*
@@ -1222,7 +1093,7 @@ NTSTATUS supUnloadDriver(
 NTSTATUS supOpenDriverEx(
     _In_ LPCWSTR DriverName,
     _In_ ACCESS_MASK DesiredAccess,
-    _Out_opt_ PHANDLE DeviceHandle
+    _Out_ PHANDLE DeviceHandle
 )
 {
     HANDLE deviceHandle = NULL;
@@ -1248,8 +1119,7 @@ NTSTATUS supOpenDriverEx(
         0);
 
     if (NT_SUCCESS(ntStatus)) {
-        if (DeviceHandle)
-            *DeviceHandle = deviceHandle;
+        *DeviceHandle = deviceHandle;
     }
 
     return ntStatus;
@@ -1599,8 +1469,12 @@ BOOLEAN supQuerySecureBootState(
     BOOLEAN bResult = FALSE;
     BOOLEAN bSecureBoot = FALSE;
 
-    if (pbSecureBoot)
-        *pbSecureBoot = FALSE;
+    if (pbSecureBoot == NULL) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+
+    *pbSecureBoot = FALSE;
 
     if (NT_SUCCESS(supEnablePrivilege(SE_SYSTEM_ENVIRONMENT_PRIVILEGE, TRUE))) {
 
@@ -2561,12 +2435,20 @@ BOOL supSetupManagePnpDriverPackage(
     KDU_CONTEXT* context = (KDU_CONTEXT*)Context;
 
     PUNICODE_STRING CurrentDirectory = &NtCurrentPeb()->ProcessParameters->CurrentDirectory.DosPath;
-    SIZE_T allocSize = 64 +
-        ((_strlen(DriverPackage->CatalogFile) + _strlen(DriverPackage->InfFile)) * sizeof(WCHAR)) +
-        CurrentDirectory->Length +
-        sizeof(WCHAR);
+    SIZE_T cchCatalog = _strlen(DriverPackage->CatalogFile);
+    SIZE_T cchInf = _strlen(DriverPackage->InfFile);
 
     ULONG length, lastError = ERROR_SUCCESS;
+
+    if (cchCatalog >= MAX_PATH || cchInf >= MAX_PATH) {
+        SetLastError(ERROR_BAD_PATHNAME);
+        return FALSE;
+    }
+
+    SIZE_T allocSize = 64 +
+        ((cchCatalog + cchInf) * sizeof(WCHAR)) +
+        CurrentDirectory->Length +
+        sizeof(WCHAR);
 
     if (DoInstall) {
 
@@ -3294,10 +3176,11 @@ PCM_RESOURCE_LIST supQueryPhysicalMemoryLayout(
     VOID
 )
 {
+    BOOLEAN bValid;
     LPCWSTR lpKey = L"HARDWARE\\RESOURCEMAP\\System Resources\\Physical Memory";
     LPCWSTR lpValue = L".Translated";
     HKEY hKey;
-    DWORD dwType = REG_RESOURCE_LIST, cbData = 0;
+    DWORD dwType = REG_RESOURCE_LIST, cbData = 0, cbDataRead;
     PCM_RESOURCE_LIST pList = NULL;
 
     LRESULT result = RegOpenKeyEx(HKEY_LOCAL_MACHINE, lpKey, 0, KEY_READ, &hKey);
@@ -3309,7 +3192,18 @@ PCM_RESOURCE_LIST supQueryPhysicalMemoryLayout(
 
             pList = (PCM_RESOURCE_LIST)supHeapAlloc((SIZE_T)cbData);
             if (pList) {
-                RegQueryValueEx(hKey, lpValue, 0, &dwType, (LPBYTE)pList, &cbData);
+
+                cbDataRead = cbData;
+                result = RegQueryValueEx(hKey, lpValue, 0, &dwType, (LPBYTE)pList, &cbData);
+
+                bValid = (result == ERROR_SUCCESS) && (dwType == REG_RESOURCE_LIST) &&
+                    (cbDataRead == cbData) && (cbDataRead >= sizeof(CM_RESOURCE_LIST)) &&
+                    (pList->Count <= ((cbDataRead - FIELD_OFFSET(CM_RESOURCE_LIST, List)) / sizeof(CM_FULL_RESOURCE_DESCRIPTOR)));
+
+                if (!bValid) {
+                    supHeapFree(pList);
+                    pList = NULL;
+                }
             }
         }
 
