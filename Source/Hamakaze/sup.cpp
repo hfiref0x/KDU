@@ -3084,6 +3084,7 @@ NTSTATUS supInjectPayload(
     if (!NT_SUCCESS(ntStatus)) {
 
         if (processInfo.hProcess != NULL)
+            NtTerminateProcess(processInfo.hProcess, STATUS_SUCCESS);
             CloseHandle(processInfo.hProcess);
 
     }

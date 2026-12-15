@@ -107,42 +107,128 @@ BOOL WINAPI HpEtdWriteVirtualMemory(
 }
 
 /*
- * HpWksReadPhysicalMemory
- *
- * Purpose:
- *
- * Read physical memory through IOCTL_HP_WKS_READ_VMEM.
- *
- */
-_Success_(return != FALSE)
-BOOL HpWksReadPhysicalMemory(
+* HpWksMapPhysicalMemory
+*
+* Purpose:
+*
+* Map physical memory range into caller address space through
+* IOCTL_HP_WKS_MAP_VMEM. Driver completes request with Information = 0x20.
+*
+*/
+BOOL HpWksMapPhysicalMemory(
     _In_ HANDLE DeviceHandle,
     _In_ ULONG_PTR PhysicalAddress,
-    _In_ PVOID Buffer,
-    _In_ ULONG NumberOfBytes
-)
+    _In_ ULONG NumberOfBytes,
+    _Out_ PHPWKS_MAP_OUTPUT MapOutput)
 {
-    HPWKS_READ_INPUT request;
+    HPWKS_MAP_INPUT request;
+
+    RtlSecureZeroMemory(MapOutput, sizeof(HPWKS_MAP_OUTPUT));
+
+    if (NumberOfBytes == 0 || PhysicalAddress == 0)
+        return FALSE;
 
     request.PhysicalAddress.QuadPart = PhysicalAddress;
     request.NumberOfBytes = NumberOfBytes;
 
     return supCallDriver(DeviceHandle,
-        IOCTL_HP_WKS_READ_VMEM,
+        IOCTL_HP_WKS_MAP_VMEM,
         &request,
-        sizeof(HPWKS_READ_INPUT),
-        Buffer,
-        NumberOfBytes);
+        sizeof(HPWKS_MAP_INPUT),
+        MapOutput,
+        sizeof(HPWKS_MAP_OUTPUT));
 }
 
 /*
- * HpWksWritePhysicalMemory
- *
- * Purpose:
- *
- * Write to physical memory through IOCTL_HP_WKS_WRITE_VMEM.
- *
- */
+* HpWksUnmapPhysicalMemory
+*
+* Purpose:
+*
+* Release mapping created by IOCTL_HP_WKS_MAP_VMEM through
+* IOCTL_HP_WKS_UNMAP_VMEM.
+*
+*/
+VOID HpWksUnmapPhysicalMemory(
+    _In_ HANDLE DeviceHandle,
+    _In_ ULONG NumberOfBytes,
+    _Inout_ PHPWKS_MAP_OUTPUT MapOutput)
+{
+    MapOutput->NumberOfBytes = NumberOfBytes;
+
+    supCallDriver(DeviceHandle,
+        IOCTL_HP_WKS_UNMAP_VMEM,
+        MapOutput,
+        sizeof(HPWKS_MAP_OUTPUT),
+        NULL,
+        0);
+
+    RtlSecureZeroMemory(MapOutput, sizeof(HPWKS_MAP_OUTPUT));
+}
+
+/*
+* HpWksReadPhysicalMemory
+*
+* Purpose:
+*
+* Read physical memory through IOCTL_HP_WKS_MAP_VMEM and user mode copy.
+*
+*/
+_Success_(return != FALSE)
+BOOL HpWksReadPhysicalMemory(
+    _In_ HANDLE DeviceHandle,
+    _In_ ULONG_PTR PhysicalAddress,
+    _Out_writes_bytes_(NumberOfBytes) PVOID Buffer,
+    _In_ ULONG NumberOfBytes
+)
+{
+    BOOL bResult = FALSE;
+    DWORD dwError = ERROR_SUCCESS;
+    HPWKS_MAP_OUTPUT mapOutput;
+
+    if (Buffer == NULL || NumberOfBytes == 0) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+
+    if (HpWksMapPhysicalMemory(DeviceHandle,
+        PhysicalAddress,
+        NumberOfBytes,
+        &mapOutput))
+    {
+        if (mapOutput.UserAddress) {
+
+            __try {
+                RtlCopyMemory(Buffer, mapOutput.UserAddress, NumberOfBytes);
+                bResult = TRUE;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                bResult = FALSE;
+                dwError = GetExceptionCode();
+            }
+
+        }
+        else {
+            dwError = ERROR_NOT_FOUND;
+        }
+
+        HpWksUnmapPhysicalMemory(DeviceHandle, NumberOfBytes, &mapOutput);
+    }
+    else {
+        dwError = GetLastError();
+    }
+
+    SetLastError(dwError);
+    return bResult;
+}
+
+/*
+* HpWksWritePhysicalMemory
+*
+* Purpose:
+*
+* Write to physical memory through IOCTL_HP_WKS_MAP_VMEM and user mode copy.
+*
+*/
 _Success_(return != FALSE)
 BOOL HpWksWritePhysicalMemory(
     _In_ HANDLE DeviceHandle,
@@ -151,19 +237,44 @@ BOOL HpWksWritePhysicalMemory(
     _In_ ULONG NumberOfBytes
 )
 {
-    HPWKS_WRITE_INPUT request;
+    BOOL bResult = FALSE;
+    DWORD dwError = ERROR_SUCCESS;
+    HPWKS_MAP_OUTPUT mapOutput;
 
-    request.PhysicalAddress.QuadPart = PhysicalAddress;
-    request.NumberOfBytes = NumberOfBytes;
-    request.SourceBuffer = Buffer;
-    request.MaxAllowedBytes = NumberOfBytes;
+    if (Buffer == NULL || NumberOfBytes == 0) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
 
-    return supCallDriver(DeviceHandle,
-        IOCTL_HP_WKS_WRITE_VMEM,
-        &request,
-        sizeof(HPWKS_WRITE_INPUT),
-        &request,                   //unused but required
-        sizeof(HPWKS_WRITE_INPUT)); //unused but required
+    if (HpWksMapPhysicalMemory(DeviceHandle,
+        PhysicalAddress,
+        NumberOfBytes,
+        &mapOutput))
+    {
+        if (mapOutput.UserAddress) {
+
+            __try {
+                RtlCopyMemory(mapOutput.UserAddress, Buffer, NumberOfBytes);
+                bResult = TRUE;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                bResult = FALSE;
+                dwError = GetExceptionCode();
+            }
+
+        }
+        else {
+            dwError = ERROR_NOT_FOUND;
+        }
+
+        HpWksUnmapPhysicalMemory(DeviceHandle, NumberOfBytes, &mapOutput);
+    }
+    else {
+        dwError = GetLastError();
+    }
+
+    SetLastError(dwError);
+    return bResult;
 }
 
 /*
@@ -177,7 +288,7 @@ BOOL HpWksWritePhysicalMemory(
 BOOL WINAPI HpWksVirtualToPhysical(
     _In_ HANDLE DeviceHandle,
     _In_ ULONG_PTR VirtualAddress,
-    _Out_ ULONG_PTR* PhysicalAddress
+    _Out_ ULONG_PTR * PhysicalAddress
 )
 {
     UNREFERENCED_PARAMETER(DeviceHandle);
