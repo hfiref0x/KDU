@@ -4,9 +4,9 @@
 *
 *  TITLE:       DIAG.CPP
 *
-*  VERSION:     1.48
+*  VERSION:     1.51
 *
-*  DATE:        26 Mar 2026
+*  DATE:        14 Dec 2026
 *
 *  Hamakaze system diagnostics component.
 *
@@ -573,9 +573,9 @@ NTSTATUS KDUpFilterFindNext(
 VOID KDUListFilters()
 {
     DWORD bufferSize;
+    NTSTATUS ntStatus, findNextStatus;
     PFILTER_FULL_INFORMATION buffer = NULL;
     HANDLE fltMgrHandle = NULL;
-    NTSTATUS ntStatus;
     UNICODE_STRING usDeviceName;
     IO_STATUS_BLOCK iost;
     OBJECT_ATTRIBUTES obja;
@@ -612,9 +612,17 @@ VOID KDUListFilters()
                 printf_s("\t>> %ws\r\n", buffer->FilterNameBuffer);
                 RtlSecureZeroMemory(buffer, bufferSize);
 
-            } while (KDUpFilterFindNext(fltMgrHandle,
-                FilterFullInformation,
-                buffer, bufferSize) != STATUS_NO_MORE_ENTRIES);
+                findNextStatus = KDUpFilterFindNext(fltMgrHandle,
+                    FilterFullInformation,
+                    buffer, bufferSize);
+
+            } while (findNextStatus == STATUS_SUCCESS);
+
+            if (findNextStatus != STATUS_NO_MORE_ENTRIES) {
+                supPrintfEvent(kduEventError,
+                    "[!] Filter enumeration stopped, unexpected status 0x%lX\r\n",
+                    findNextStatus);               
+            }
 
         }
 

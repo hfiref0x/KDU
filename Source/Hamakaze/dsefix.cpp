@@ -4,9 +4,9 @@
 *
 *  TITLE:       DSEFIX.CPP
 *
-*  VERSION:     1.50
+*  VERSION:     1.51
 *
-*  DATE:        17 Jul 2026
+*  DATE:        14 Dec 2026
 *
 *  CI DSE corruption related routines.
 *  Based on DSEFix v1.3
@@ -362,7 +362,10 @@ NTSTATUS KDUQueryCiEnabled(
 
     *ResolvedAddress = 0;
 
-    for (c = 0; c < SizeOfImage - sizeof(DWORD); c++) {
+    //
+    // Full pattern is 8 bytes: 4 byte signature followed by 4 byte rel32.
+    //
+    for (c = 0; c + 8 <= SizeOfImage; c++) {
         if (*(PDWORD)((PBYTE)ImageMappedBase + c) == 0x1d8806eb) {
             rel = *(PLONG)((PBYTE)ImageMappedBase + c + 4);
             *ResolvedAddress = ImageLoadedBase + c + 8 + rel;
@@ -646,6 +649,7 @@ ULONG_PTR KDUQueryCodeIntegrityVariableSymbol(
             supPrintfEvent(kduEventError, "[!] Unable to load symbols for file\r\n");
         }
 
+        symUnloadImageSymbols((PVOID)mappedImageBase);
         FreeLibrary(mappedImageBase);
     }
     else {

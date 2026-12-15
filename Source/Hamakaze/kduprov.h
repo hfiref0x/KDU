@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        12 Nov 2026
+*  DATE:        12 Dec 2026
 *
 *  Provider support routines.
 *
@@ -220,11 +220,8 @@ typedef struct _KDU_CONTEXT {
     FIXED_UNICODE_STRING DriverRegistryPath;
 
     //other
-    union {
-        ULONG64 ArbitraryData;
-        ULONG64 DispatchRva;
-    };
-
+    ULONG64 ArbitraryData;
+    ULONG64 DispatchRva;
 } KDU_CONTEXT, * PKDU_CONTEXT;
 
 typedef struct _KDU_PHYSMEM_ENUM_PARAMS {

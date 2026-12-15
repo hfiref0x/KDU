@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        08 Nov 2026
+*  DATE:        14 Dec 2026
 *
 *  Victim support routines.
 *
@@ -251,6 +251,7 @@ BOOL VpCreateCallback(
                         "[!] Could not map victim image, abort\r\n");
 
                     SetLastError(ERROR_INTERNAL_ERROR);
+                    supHeapFree(drvBuffer);
                     break;
                 }
 
@@ -273,6 +274,15 @@ BOOL VpCreateCallback(
             supHeapFree(drvBuffer);
 
             if (resourceSize != writeBytes) {
+
+                //
+                // Mapped image is no longer usable, release it here so
+                // callers that do not run VpRelease on failure do not leak it.
+                //
+                if (VictimImage && *VictimImage) {
+                    VirtualFree(*VictimImage, 0, MEM_RELEASE);
+                    *VictimImage = NULL;
+                }
 
                 //
                 // Driver is in use.
@@ -688,6 +698,10 @@ BOOL VpQueryInformation(
                     if (target) {
                         driverInfo->LoadedImageBase = (ULONG_PTR)target->ImageBase;
                         driverInfo->ImageSize = target->ImageSize;
+                    }
+                    else {
+                        SetLastError(ERROR_NOT_FOUND);
+                        bResult = FALSE;
                     }
 
                     RtlFreeAnsiString(&driverNameAs);

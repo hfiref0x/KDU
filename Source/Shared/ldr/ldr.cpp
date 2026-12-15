@@ -1,12 +1,12 @@
 /*******************************************************************************
 *
-*  (C) COPYRIGHT AUTHORS, 2022 - 2023
+*  (C) COPYRIGHT AUTHORS, 2022 - 2026
 *
 *  TITLE:       LDR.CPP
 *
-*  VERSION:     1.16
+*  VERSION:     1.17
 *
-*  DATE:        23 Dec 2023
+*  DATE:        14 Dec 2026
 *
 * THIS CODE AND INFORMATION IS PROVIDED "AS IS" WITHOUT WARRANTY OF
 * ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING BUT NOT LIMITED
@@ -36,6 +36,7 @@ DWORD align_le(
     DWORD align
 )
 {
+    if (align == 0) return p;
     if ((p % align) == 0)
         return p;
 

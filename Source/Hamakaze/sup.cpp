@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        21 Nov 2026
+*  DATE:        14 Dec 2026
 *
 *  Program global support routines.
 *
@@ -1655,7 +1655,7 @@ ULONG_PTR supGetRootTableFromLowStub1M(
 
     __try {
 
-        while (offset < 0x100000) {
+        while (offset + PAGE_SIZE < 0x100000) {
 
             offset += 0x1000;
 
@@ -2897,8 +2897,8 @@ PVOID supGetEntryPointForMappedFile(
     _In_ PVOID ImageBase
 )
 {
-    PIMAGE_DOS_HEADER		 dosHeader = (PIMAGE_DOS_HEADER)ImageBase;
-    PIMAGE_FILE_HEADER		 fileHeader = (PIMAGE_FILE_HEADER)((PBYTE)dosHeader + sizeof(DWORD) + dosHeader->e_lfanew);
+    PIMAGE_DOS_HEADER        dosHeader = (PIMAGE_DOS_HEADER)ImageBase;
+    PIMAGE_FILE_HEADER       fileHeader = (PIMAGE_FILE_HEADER)((PBYTE)dosHeader + sizeof(DWORD) + dosHeader->e_lfanew);
     PIMAGE_OPTIONAL_HEADER32 oh32 = (PIMAGE_OPTIONAL_HEADER32)((PBYTE)fileHeader + sizeof(IMAGE_FILE_HEADER));
     PIMAGE_OPTIONAL_HEADER64 oh64 = (PIMAGE_OPTIONAL_HEADER64)((PBYTE)fileHeader + sizeof(IMAGE_FILE_HEADER));
 
@@ -3489,7 +3489,10 @@ ULONG_PTR supResolveMiPteBaseAddress(
 
     } while (FALSE);
 
-    if (bFree) FreeLibrary((HMODULE)ntosBase);
+    if (bFree) {
+        symUnloadImageSymbols(ntosBase);
+        FreeLibrary((HMODULE)ntosBase);
+    }
 
     return pteBaseAddress;
 }

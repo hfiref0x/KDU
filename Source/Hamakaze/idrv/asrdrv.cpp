@@ -1,12 +1,12 @@
 /*******************************************************************************
 *
-*  (C) COPYRIGHT AUTHORS, 2022 - 2023
+*  (C) COPYRIGHT AUTHORS, 2022 - 2026
 *
 *  TITLE:       ASRDRV.CPP
 *
-*  VERSION:     1.43
+*  VERSION:     1.51
 *
-*  DATE:        10 Nov 2023
+*  DATE:        13 Dec 2026
 *
 *  ASRock driver routines.
 *
@@ -159,6 +159,9 @@ BOOL AsrEncryptDriverRequest(
             *EncodedData = result;
             *EncodedSize = outSize;
         }
+        else {
+            bResult = FALSE;
+        }
 
     }
 
@@ -287,10 +290,15 @@ BOOL WINAPI RweReadPhysicalMemory(
 {
     BOOL bResult = FALSE;
     ASR_RWE_REQUEST request;
+    ULONG_PTR pageBase, offset, mapSize;
 
-    ULONG_PTR mapAddress = (PhysicalAddress & ~(PAGE_SIZE - 1));
-    ULONG size = ALIGN_UP_BY(NumberOfBytes, PAGE_SIZE);
-    PVOID data = (ASR_RWE_REQUEST*)supAllocateLockedMemory(size,
+    supCalcPhysMapParams(PhysicalAddress,
+        NumberOfBytes,
+        &pageBase,
+        &offset,
+        &mapSize);
+    
+    PVOID data = (ASR_RWE_REQUEST*)supAllocateLockedMemory(mapSize,
         MEM_COMMIT | MEM_RESERVE,
         PAGE_READWRITE);
 
@@ -298,8 +306,8 @@ BOOL WINAPI RweReadPhysicalMemory(
 
         RtlSecureZeroMemory(&request, sizeof(request));
 
-        request.Address.QuadPart = mapAddress;
-        request.Size = size;
+        request.Address.QuadPart = pageBase;
+        request.Size = (ULONG)mapSize;
         request.Data = (PBYTE)data;
         request.Granularity = AsrGranularityDword;
 
@@ -310,11 +318,11 @@ BOOL WINAPI RweReadPhysicalMemory(
             &request,
             sizeof(request)))
         {
-            RtlCopyMemory(Buffer, RtlOffsetToPointer(data, PhysicalAddress - mapAddress), size);
+            RtlCopyMemory(Buffer, RtlOffsetToPointer(data, offset), NumberOfBytes);
             bResult = TRUE;
         }
 
-        supFreeLockedMemory(data, size);
+        supFreeLockedMemory(data, mapSize);
     }
 
     return bResult;

@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        12 Nov 2026
+*  DATE:        14 Dec 2026
 *
 *  Cheat Engine's DBK driver routines.
 *
@@ -550,7 +550,7 @@ BOOL DbkMapDriver(
         HANDLE readyEventHandle = ScCreateReadyEvent(Context->ShellVersion, pvShellCode);
         if (readyEventHandle) {
 
-            DbkpMapAndExecuteCode(Context,
+            bSuccess = DbkpMapAndExecuteCode(Context,
                 pvShellCode,
                 ScSizeOf(Context->ShellVersion, NULL),
                 TRUE,
@@ -617,12 +617,6 @@ BOOL DbkControlDSE(
 
     FUNCTION_ENTER_MSG(__FUNCTION__);
 
-    RtlFillMemory(shellBuffer, sizeof(shellBuffer), 0xCC);
-    RtlCopyMemory(shellBuffer, BaseShellDSEFix, shellSize);
-
-    *(PULONG_PTR)&shellBuffer[0x2] = Address;
-    *(PULONG_PTR)&shellBuffer[0xC] = DSEValue;
-
     if (shellSize > SHELLCODE_SMALL) {
         supPrintfEvent(kduEventError,
             "[!] Patch code size 0x%llX exceeds limit 0x%lX, abort\r\n", shellSize, SHELLCODE_SMALL);
@@ -630,17 +624,24 @@ BOOL DbkControlDSE(
         return FALSE;
     }
 
+    RtlFillMemory(shellBuffer, sizeof(shellBuffer), 0xCC);
+    RtlCopyMemory(shellBuffer, BaseShellDSEFix, shellSize);
+
+    *(PULONG_PTR)&shellBuffer[0x2] = Address;
+    *(PULONG_PTR)&shellBuffer[0xC] = DSEValue;
+
     printf_s("[+] DSE flags (0x%p) new value to be written: %lX\r\n",
         (PVOID)Address,
         DSEValue);
 
-    if (DbkpMapAndExecuteCode(Context,
+    bResult = DbkpMapAndExecuteCode(Context,
         shellBuffer,
         (ULONG)shellSize,
         FALSE,
         NULL,
-        NULL))
-    {
+        NULL);
+
+    if (bResult) {
         supPrintfEvent(kduEventInformation,
             "[+] DSE patch executed successfully\r\n");
     }

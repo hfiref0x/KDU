@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        16 Nov 2026
+*  DATE:        14 Dec 2026
 *
 *  Driver mapping routines.
 *
@@ -1258,7 +1258,7 @@ BOOL KDUMapDriver(
             // Currently unused.
             //
             if (Context->DispatchRva != 0) {
-                ULONG overrideRva = (ULONG)Context->ArbitraryData;
+                ULONG overrideRva = (ULONG)Context->DispatchRva;
                 printf_s("[+] Victim dispatch RVA override: 0x%lX (signature said 0x%lX)\r\n",
                     overrideRva, dispatchOffset);
                 dispatchOffset = overrideRva;

@@ -4,9 +4,9 @@
 *
 *  TITLE:       MAIN.CPP
 *
-*  VERSION:     1.50
+*  VERSION:     1.51
 *
-*  DATE:        22 Sep 2026
+*  DATE:        14 Dec 2026
 *
 *  Hamakaze main logic and entrypoint.
 *
@@ -151,7 +151,7 @@ INT KDUProcessPMObjectSwitch(
     _In_ ULONG NtBuildNumber,
     _In_ ULONG ProviderId,
     _In_ ULONG_PTR ProcessId,
-	_In_ INT TargetedFlags
+    _In_ INT TargetedFlags
 )
 {
     INT retVal = 0;
@@ -219,7 +219,7 @@ INT KDUProcessPSObjectSwitch(
     _In_ ULONG NtBuildNumber,
     _In_ ULONG ProviderId,
     _In_ ULONG_PTR ProcessId,
-	_In_ PROTECTION_TYPE ProtectionType
+    _In_ PROTECTION_TYPE ProtectionType
 )
 {
     INT retVal = 0;
@@ -233,16 +233,16 @@ INT KDUProcessPSObjectSwitch(
 
     if (provContext) {
 
-        PROTECTION_INFO protInfo = { };
-		protInfo.ProtType = ProtectionType;
+        PROTECTION_INFO protInfo = {};
+        protInfo.ProtType = ProtectionType;
 
-		if (ProtectionType == PPLProtection) {
+        if (ProtectionType == PPLProtection) {
             protInfo.Protection.PsProtection.Signer = PsProtectedSignerNone;
             protInfo.Protection.PsProtection.Type = PsProtectedTypeNone;
-		}
-		else if (ProtectionType == SectionSigningProtection) {
-			protInfo.Protection.SectionSignature.SignatureLevel = CiLevelUnchecked;
-		}
+        }
+        else if (ProtectionType == SectionSigningProtection) {
+            protInfo.Protection.SectionSignature.SignatureLevel = CiLevelUnchecked;
+        }
         retVal = KDUControlProcessProtections(provContext, ProcessId, &protInfo);
         KDUProviderRelease(provContext);
     }
@@ -756,7 +756,7 @@ INT KDUProcessCommandLine(
                     _strcpy(szCmdLine, POWERSHELL_EXE); // default command line
 
                     ULONG_PTR pplSigner = 0;
-					BOOL openThreads = FALSE;
+                    BOOL openThreads = FALSE;
 
                     if (supGetCommandLineOption(CMD_PHT,
                         FALSE,
@@ -904,7 +904,7 @@ int KDUMain()
 
         SYSTEM_CODEINTEGRITY_INFORMATION ciPolicy;
         ULONG dummy = 0;
-        BOOL hvciActive = FALSE; 
+        BOOL hvciActive = FALSE;
 
         ciPolicy.Length = sizeof(ciPolicy);
         ciPolicy.CodeIntegrityOptions = 0;

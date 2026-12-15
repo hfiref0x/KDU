@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        21 Nov 2026
+*  DATE:        14 Dec 2026
 *
 *  Process/Thread DKOM related routines.
 *
@@ -180,10 +180,10 @@ LPCSTR KDUGetProtectionSignerAsString(
 }
 
 LPCSTR KDUGetSectionSignatureLevelAsString(
-	_In_ ULONG Level
+    _In_ ULONG Level
 )
 {
-	static LPCSTR levelStrings[] = {
+    static LPCSTR levelStrings[] = {
         "CiLevelUnchecked",
         "CiLevelUnsigned",
         "CiLevelEnterprise",
@@ -200,8 +200,8 @@ LPCSTR KDUGetSectionSignatureLevelAsString(
         "CiLevelWindowsPPL",
         "CiLevelWindowsTcb",
         "CiLevelCustom6"
-	};
-	return (Level <= CiLevelCustom6) ? levelStrings[Level] : "Unknown Level";
+    };
+    return (Level <= CiLevelCustom6) ? levelStrings[Level] : "Unknown Level";
 }
 
 /*
@@ -345,7 +345,7 @@ BOOL KDURunCommandPPL(
 
     printf_s("[+] Created Process with PID %lu\r\n", pi.dwProcessId);
 
-    PROTECTION_INFO protInfo = { };
+    PROTECTION_INFO protInfo = {};
     protInfo.ProtType = PPLProtection;
     if (HighestSigner) { // the highest observed protection is WinTcb(6)/ProtectedLight(1)
         protInfo.Protection.PsProtection.Signer = PsProtectedSignerWinTcb;
@@ -429,9 +429,9 @@ VOID printProtection(
 * printSectionSignatureLevel
 *
 * Purpose:
-* 
+*
 * Print process SectionSignatureLevel with string descriptions.
-* 
+*
 */
 VOID printSectionSignatureLevel(
     _In_ ULONG Buffer
@@ -514,22 +514,22 @@ BOOL KDUGetEprocessOffsets(
 
     case NT_WIN8_BLUE:
         Offsets->PsProtectionOffset = PsProtectionOffset_9600;
-		Offsets->SectionSignatureLevel = SectionSignatureLevelOffset_9600;
+        Offsets->SectionSignatureLevel = SectionSignatureLevelOffset_9600;
         break;
 
     case NT_WIN10_THRESHOLD1:
         Offsets->PsProtectionOffset = PsProtectionOffset_10240;
-		Offsets->SectionSignatureLevel = SectionSignatureLevelOffset_10240;
+        Offsets->SectionSignatureLevel = SectionSignatureLevelOffset_10240;
         break;
 
     case NT_WIN10_THRESHOLD2:
         Offsets->PsProtectionOffset = PsProtectionOffset_10586;
-		Offsets->SectionSignatureLevel = SectionSignatureLevelOffset_10586;
+        Offsets->SectionSignatureLevel = SectionSignatureLevelOffset_10586;
         break;
 
     case NT_WIN10_REDSTONE1:
         Offsets->PsProtectionOffset = PsProtectionOffset_14393;
-		Offsets->SectionSignatureLevel = SectionSignatureLevelOffset_14393;
+        Offsets->SectionSignatureLevel = SectionSignatureLevelOffset_14393;
         break;
 
     case NT_WIN10_REDSTONE2:
@@ -547,7 +547,7 @@ BOOL KDUGetEprocessOffsets(
 
     case NT_WIN10_REDSTONE5:
         Offsets->PsProtectionOffset = PsProtectionOffset_15063;
-		Offsets->SectionSignatureLevel = SectionSignatureLevelOffset_15063;
+        Offsets->SectionSignatureLevel = SectionSignatureLevelOffset_15063;
         Offsets->MitigationFlags1Offset = PsMitigationFlags1Offset_RS5;
         Offsets->MitigationFlags2Offset = PsMitigationFlags2Offset_RS5;
         break;
@@ -555,7 +555,7 @@ BOOL KDUGetEprocessOffsets(
     case NT_WIN10_19H1:
     case NT_WIN10_19H2:
         Offsets->PsProtectionOffset = PsProtectionOffset_18362;
-		Offsets->SectionSignatureLevel = SectionSignatureLevelOffset_18362;
+        Offsets->SectionSignatureLevel = SectionSignatureLevelOffset_18362;
         Offsets->MitigationFlags1Offset = PsMitigationFlags1Offset_18362;
         Offsets->MitigationFlags2Offset = PsMitigationFlags2Offset_18362;
         break;
@@ -570,7 +570,7 @@ BOOL KDUGetEprocessOffsets(
     case NT_WIN11_22H2:
     case NT_WIN11_23H2:
         Offsets->PsProtectionOffset = PsProtectionOffset_19041;
-		Offsets->PsProtectionOffset = PsProtectionOffset_19041;
+        Offsets->SectionSignatureLevel = SectionSignatureLevelOffset_19041;
         Offsets->MitigationFlags1Offset = PsMitigationFlags1Offset_19041;
         Offsets->MitigationFlags2Offset = PsMitigationFlags2Offset_19041;
         Offsets->ObjectTableOffset = ObjectTableOffset_19041;
@@ -629,37 +629,37 @@ BOOL KDUControlProcessProtections(
         return FALSE;
     }
 
-	PS_PROTECTED_SIGNER PsProtectionSigner = PsProtectedSignerNone;
-	PS_PROTECTED_TYPE PsProtectionType = PsProtectedTypeNone;
-	PS_SECTION_SIGNATURE_LEVEL SectionSignatureLevel = CiLevelUnchecked;
-	const char* infoString = (ProtectionInfo->ProtType == PPLProtection) ? "PS_PROTECTION" : "SECTION_SIGNATURE";
+    PS_PROTECTED_SIGNER PsProtectionSigner = PsProtectedSignerNone;
+    PS_PROTECTED_TYPE PsProtectionType = PsProtectedTypeNone;
+    PS_SECTION_SIGNATURE_LEVEL SectionSignatureLevel = CiLevelUnchecked;
+    const char* infoString = (ProtectionInfo->ProtType == PPLProtection) ? "PS_PROTECTION" : "SECTION_SIGNATURE";
 
     KDU_EPROCESS_OFFSETS offsets;
     CLIENT_ID clientId;
     OBJECT_ATTRIBUTES obja;
 
     if (ProtectionInfo->ProtType == PPLProtection) {
-		if (ProtectionInfo->Protection.PsProtection.Type > PsProtectedTypeProtected || ProtectionInfo->Protection.PsProtection.Signer > PsProtectedSignerApp) {
-			supPrintfEvent(kduEventError,
-				"[!] Invalid ps protection info\r\n");
-			return FALSE;
-		}
-		PsProtectionSigner = (PS_PROTECTED_SIGNER)ProtectionInfo->Protection.PsProtection.Signer;
-		PsProtectionType = (PS_PROTECTED_TYPE)ProtectionInfo->Protection.PsProtection.Type;
+        if (ProtectionInfo->Protection.PsProtection.Type > PsProtectedTypeProtected || ProtectionInfo->Protection.PsProtection.Signer > PsProtectedSignerApp) {
+            supPrintfEvent(kduEventError,
+                "[!] Invalid ps protection info\r\n");
+            return FALSE;
+        }
+        PsProtectionSigner = (PS_PROTECTED_SIGNER)ProtectionInfo->Protection.PsProtection.Signer;
+        PsProtectionType = (PS_PROTECTED_TYPE)ProtectionInfo->Protection.PsProtection.Type;
     }
-	else if (ProtectionInfo->ProtType == SectionSigningProtection) {
-		if (ProtectionInfo->Protection.SectionSignature.SignatureLevel > CiLevelCustom6) {
-			supPrintfEvent(kduEventError,
-				"[!] Invalid section signature level\r\n");
-			return FALSE;
-		}
-		SectionSignatureLevel = (PS_SECTION_SIGNATURE_LEVEL)ProtectionInfo->Protection.SectionSignature.SignatureLevel;
-	}
-	else {
-		supPrintfEvent(kduEventError,
-			"[!] Invalid protection type\r\n");
-		return FALSE;
-	}
+    else if (ProtectionInfo->ProtType == SectionSigningProtection) {
+        if (ProtectionInfo->Protection.SectionSignature.SignatureLevel > CiLevelCustom6) {
+            supPrintfEvent(kduEventError,
+                "[!] Invalid section signature level\r\n");
+            return FALSE;
+        }
+        SectionSignatureLevel = (PS_SECTION_SIGNATURE_LEVEL)ProtectionInfo->Protection.SectionSignature.SignatureLevel;
+    }
+    else {
+        supPrintfEvent(kduEventError,
+            "[!] Invalid protection type\r\n");
+        return FALSE;
+    }
 
     if (!KDUVerifyProviderCallbacksForPsPatch(Context))
         return FALSE;
@@ -691,12 +691,12 @@ BOOL KDUControlProcessProtections(
             }
             else {
 
-				if (ProtectionInfo->ProtType == PPLProtection) {
-					VirtualAddress = EPROCESS_TO_PROTECTION(ProcessObject, offsets.PsProtectionOffset);
-				}
-				else if (ProtectionInfo->ProtType == SectionSigningProtection) {
-					VirtualAddress = EPROCESS_TO_SECTION_SIGNATURE_LEVEL(ProcessObject, offsets.SectionSignatureLevel);
-				}
+                if (ProtectionInfo->ProtType == PPLProtection) {
+                    VirtualAddress = EPROCESS_TO_PROTECTION(ProcessObject, offsets.PsProtectionOffset);
+                }
+                else if (ProtectionInfo->ProtType == SectionSigningProtection) {
+                    VirtualAddress = EPROCESS_TO_SECTION_SIGNATURE_LEVEL(ProcessObject, offsets.SectionSignatureLevel);
+                }
 
                 printf_s("[+] EPROCESS->%s, 0x%llX\r\n", infoString, VirtualAddress);
 
@@ -715,7 +715,7 @@ BOOL KDUControlProcessProtections(
                     }
                     else if (ProtectionInfo->ProtType == SectionSigningProtection) {
                         printSectionSignatureLevel(Buffer);
-						Buffer = (Buffer & 0xFFFFFF00) | (SectionSignatureLevel & 0xFF);
+                        Buffer = (Buffer & 0xFFFFFF00) | (SectionSignatureLevel & 0xFF);
                     }
 
                     bResult = Context->Provider->Callbacks.WriteKernelVM(Context->DeviceHandle,
@@ -736,7 +736,7 @@ BOOL KDUControlProcessProtections(
                             printf_s("\tNew %s: 0x%02X\r\n", infoString, verifyBuf & 0xff);
                             if (ProtectionInfo->ProtType == PPLProtection) {
                                 printProtection(verifyBuf);
-							}
+                            }
                             else if (ProtectionInfo->ProtType == SectionSigningProtection) {
                                 printSectionSignatureLevel(verifyBuf);
                             }
@@ -1018,7 +1018,7 @@ ULONG_PTR LookupHandleEntry(
 * Purpose:
 *
 * Modify an existing handle's access rights
-* 
+*
 */
 BOOL KDUControlHandleAccess(
     _In_ PKDU_CONTEXT Context,
@@ -1188,8 +1188,8 @@ BOOL KDUControlHandleAccess(
         }
     }
     else {
-		supPrintfEvent(kduEventError,
-			"[!] HandleTable pointer is NULL\r\n");
+        supPrintfEvent(kduEventError,
+            "[!] HandleTable pointer is NULL\r\n");
         return FALSE;
     }
 
@@ -1278,7 +1278,7 @@ BOOL KDUOpenAndPatchThreads(
     HANDLE* handles = NULL;
     PVOID procBuffer;
     PSYSTEM_PROCESS_INFORMATION pCurrentProcess;
-	BOOL critError = FALSE;
+    BOOL critError = FALSE;
 
     *ThreadHandles = NULL;
     *ThreadHandleCount = 0;
@@ -1332,8 +1332,10 @@ BOOL KDUOpenAndPatchThreads(
                     }
                     else {
                         printf_s("[!] Failed to set thread handle %p to THREAD_ALL_ACCESS.\r\n", hThread);
+                        CloseHandle(hThread);
                         critError = TRUE;
-						break; // erroring on SetAccessRights sometimes creates a bsod when continung -> stop processing further threads
+                        err++;
+                        break; // erroring on SetAccessRights sometimes creates a bsod when continung -> stop processing further threads
                     }
                 }
                 else {
@@ -1357,7 +1359,7 @@ BOOL KDUOpenAndPatchThreads(
             else {
                 printf_s("[+] Success: Opened and patched all %lu thread handle(s) in %llu.\r\n", threadCount, TargetProcessId);
             }
-            return err == 0;
+            return (err == 0 && !critError);
         }
 
         // move to the next process entry or exit if it's the last one
@@ -1396,7 +1398,7 @@ BOOL KDURunCommandInheritee(
     // try to open the target process directly with PROCESS_ALL_ACCESS
     HANDLE hTargetProc;
     HANDLE* threadHandles = NULL;
-    
+
     hTargetProc = OpenProcess(PROCESS_ALL_ACCESS, FALSE, (DWORD)TargetProcessId);
     if (hTargetProc == NULL) {
 
@@ -1448,7 +1450,7 @@ BOOL KDURunCommandInheritee(
         printf_s("[+] Opening all threads of target process %llu...\r\n", TargetProcessId);
 
         if (!KDUOpenAndPatchThreads(Context, TargetProcessId, &ProcessHandleTable,
-            &threadHandles, &threadHandleCount)) 
+            &threadHandles, &threadHandleCount))
         {
             printf_s("[!] Continuing despite not being able to open and patch threads...\r\n");
         }
@@ -1466,7 +1468,7 @@ BOOL KDURunCommandInheritee(
     PS_PROTECTED_TYPE PPLtype = PsProtectedTypeNone;
     if (PPLsigner > 0) {
         wprintf_s(L"[+] Creating suspended Process '%s'\r\n", CommandLine);
-		PPLtype = PsProtectedTypeProtectedLight; // something kills the proc when signer > 0 but type = 0
+        PPLtype = PsProtectedTypeProtectedLight; // something kills the proc when signer > 0 but type = 0
         creationOptions = CREATE_SUSPENDED;
     }
     else {
@@ -1510,9 +1512,9 @@ BOOL KDURunCommandInheritee(
         printf_s("[!] Capped the PPL level at %llu\r\n", PPLsigner);
     }
 
-	if (PPLsigner > 0) {
-		printf_s("[+] Attempting to set process as PPL with signer %llu and type %i\r\n", PPLsigner, PPLtype);
-        PROTECTION_INFO protInfo = { };
+    if (PPLsigner > 0) {
+        printf_s("[+] Attempting to set process as PPL with signer %llu and type %i\r\n", PPLsigner, PPLtype);
+        PROTECTION_INFO protInfo = {};
         protInfo.ProtType = PPLProtection;
         protInfo.Protection.PsProtection.Signer = (PS_PROTECTED_SIGNER)PPLsigner;
         protInfo.Protection.PsProtection.Type = PPLtype;
@@ -1537,7 +1539,7 @@ BOOL KDURunCommandInheritee(
             CloseHandle(pi.hThread);
             return FALSE;
         }
-	}
+    }
 
     // wait until child process exits
     WaitForSingleObject(pi.hProcess, INFINITE);

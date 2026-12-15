@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        15 Nov 2026
+*  DATE:        14 Dec 2026
 *
 *  Program symbols support routines.
 *
@@ -48,10 +48,15 @@ typedef BOOL(WINAPI* pfnSymFromName)(
     _In_ PCSTR Name,
     _Inout_ PSYMBOL_INFO Symbol);
 
+typedef BOOL(WINAPI* pfnSymUnloadModule64)(
+    _In_ HANDLE hProcess,
+    _In_ DWORD64 BaseOfDll);
+
 pfnSymSetOptions SymSetOptionsProto;
 pfnSymInitialize SymInitializeProto;
 pfnSymLoadModuleEx SymLoadModuleExProto;
 pfnSymFromName SymFromNameProto;
+pfnSymUnloadModule64 SymUnloadModule64Proto;
 
 /*
 * symLoadImageSymbols
@@ -208,6 +213,7 @@ BOOL symInit()
 
         SymLoadModuleExProto = (pfnSymLoadModuleEx)GetProcAddress(g_hDbgHelp, "SymLoadModuleExW");
         SymFromNameProto = (pfnSymFromName)GetProcAddress(g_hDbgHelp, "SymFromName");
+        SymUnloadModule64Proto = (pfnSymUnloadModule64)GetProcAddress(g_hDbgHelp, "SymUnloadModule64"); //optional
 
         if (SymSetOptionsProto == NULL ||
             SymInitializeProto == NULL ||
@@ -275,4 +281,27 @@ BOOL symInit()
     }
 
     return bInitSuccess;
+}
+
+/*
+* symUnloadImageSymbols
+*
+* Purpose:
+*
+* SymUnloadModule64 wrapper.
+*
+* Must be called for every module registered by symLoadImageSymbols
+* before the underlying image memory is released.
+*
+*/
+BOOL symUnloadImageSymbols(
+    _In_ PVOID ImageBase)
+{
+    if (g_symInitialized && SymUnloadModule64Proto) {
+
+        return (FALSE != SymUnloadModule64Proto(NtCurrentProcess(),
+            (DWORD64)ImageBase));
+    }
+
+    return FALSE;
 }

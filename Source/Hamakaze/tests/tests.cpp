@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        08 Nov 2026
+*  DATE:        14 Dec 2026
 *
 *  KDU tests.
 *
@@ -119,6 +119,8 @@ VOID TestBrute(PKDU_CONTEXT Context)
             printf_s("[+] Number of pages found: %llu\r\n", params.ccPagesFound);
 
         }
+
+        VpRelease(Context->Victim, &victimDeviceHandle);
     }
 }
 
