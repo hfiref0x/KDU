@@ -1596,13 +1596,6 @@ BOOLEAN supQuerySecureBootState(
     BOOLEAN bResult = FALSE;
     BOOLEAN bSecureBoot = FALSE;
 
-    if (pbSecureBoot == NULL) {
-        SetLastError(ERROR_INVALID_PARAMETER);
-        return FALSE;
-    }
-
-    *pbSecureBoot = FALSE;
-
     if (NT_SUCCESS(supEnablePrivilege(SE_SYSTEM_ENVIRONMENT_PRIVILEGE, TRUE))) {
 
         bSecureBoot = FALSE;
@@ -1615,11 +1608,10 @@ BOOLEAN supQuerySecureBootState(
 
         supEnablePrivilege(SE_SYSTEM_ENVIRONMENT_PRIVILEGE, FALSE);
 
-        if (pbSecureBoot) {
-            *pbSecureBoot = bSecureBoot;
-        }
         bResult = TRUE;
     }
+
+    *pbSecureBoot = bSecureBoot;
     return bResult;
 }
 
@@ -2145,20 +2137,17 @@ NTSTATUS supLoadFileForMapping(
         }
 
         if (!supValidateImageLayout(rawFile, dataSize, &isz)) {
-            supHeapFree(rawFile);
             break;
         }
 
         pNtHeaders = RtlImageNtHeader(rawFile);
         if (pNtHeaders == NULL) {
-            supHeapFree(rawFile);
             ntStatus = STATUS_INVALID_IMAGE_FORMAT;
             break;
         }
 
         pvImage = supHeapAlloc(isz + PAGE_SIZE);
         if (pvImage == NULL) {
-            supHeapFree(rawFile);
             break;
         }
 
@@ -2177,6 +2166,12 @@ NTSTATUS supLoadFileForMapping(
         ntStatus = STATUS_SUCCESS;
 
     } while (FALSE);
+
+    //
+    // Always cleanup.
+    //
+    if (rawFile)
+        supHeapFree(rawFile);
 
     *LoadBase = pvImage;
     return ntStatus;
