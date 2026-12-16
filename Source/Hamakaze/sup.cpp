@@ -1298,12 +1298,17 @@ BOOL supResolveKernelImport(
 {
     ULONG  i, j, cDescriptors;
     ULONG_PTR ITableVA, * nextthunk;
+    PIMAGE_NT_HEADERS ntHeaders;
     PIMAGE_OPTIONAL_HEADER popth;
     PIMAGE_IMPORT_DESCRIPTOR ITable;
     PIMAGE_THUNK_DATA pthunk;
     PIMAGE_IMPORT_BY_NAME pname;
 
-    popth = &RtlImageNtHeader((PVOID)Image)->OptionalHeader;
+    ntHeaders = RtlImageNtHeader((PVOID)Image);
+    if (ntHeaders == NULL)
+        return FALSE;
+
+    popth = &ntHeaders->OptionalHeader;
 
     if (popth->NumberOfRvaAndSizes <= IMAGE_DIRECTORY_ENTRY_IMPORT)
         return TRUE;
@@ -1435,7 +1440,7 @@ BOOL supValidateImageLayout(
 
         if (pSection[i].PointerToRawData >= DataSize ||
             pSection[i].SizeOfRawData > DataSize ||
-            pSection[i].PointerToRawData + pSection[i].SizeOfRawData > DataSize ||
+            pSection[i].SizeOfRawData > DataSize - pSection[i].PointerToRawData ||
             pSection[i].VirtualAddress >= isz ||
             pSection[i].SizeOfRawData > isz ||
             pSection[i].VirtualAddress + pSection[i].SizeOfRawData > isz)
@@ -2146,6 +2151,7 @@ NTSTATUS supLoadFileForMapping(
 
         pNtHeaders = RtlImageNtHeader(rawFile);
         if (pNtHeaders == NULL) {
+            supHeapFree(rawFile);
             ntStatus = STATUS_INVALID_IMAGE_FORMAT;
             break;
         }
@@ -3094,7 +3100,7 @@ NTSTATUS supInjectPayload(
     PIMAGE_FILE_HEADER          fileHeader;
     PIMAGE_OPTIONAL_HEADER      optHeader;
 
-    LPVOID                      pvImageBase = NULL, pvLocalBase;
+    LPVOID                      pvImageBase = NULL, pvLocalBase = NULL;
     SIZE_T                      viewSize, readBytes = 0;
     LARGE_INTEGER               secMaxSize;
 
@@ -3176,7 +3182,6 @@ NTSTATUS supInjectPayload(
         }
 
         viewSize = optHeader->SizeOfImage;
-        pvLocalBase = NULL;
 
         ntStatus = NtMapViewOfSection(sectionHandle,
             NtCurrentProcess(),
@@ -3237,6 +3242,10 @@ NTSTATUS supInjectPayload(
     } while (FALSE);
 
     if (!NT_SUCCESS(ntStatus)) {
+
+        if (pvLocalBase != NULL)
+            NtUnmapViewOfSection(NtCurrentProcess(), pvLocalBase);
+
         if (processInfo.hProcess != NULL) {
             NtTerminateProcess(processInfo.hProcess, STATUS_SUCCESS);
             CloseHandle(processInfo.hProcess);

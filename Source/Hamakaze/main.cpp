@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        14 Dec 2026
+*  DATE:        15 Dec 2026
 *
 *  Hamakaze main logic and entrypoint.
 *
@@ -73,6 +73,30 @@ BOOL g_UseLA57 = FALSE;
                      "-drvr name          - Optional, driver registry key name (only valid for shellcode version 3)\r\n"
 
 #define T_PRNTDEFAULT   "%s\r\n"
+
+
+/*
+* KDUValidateProcessId
+*
+* Purpose:
+*
+* Validate user supplied process id input.
+*
+*/
+BOOL KDUValidateProcessId(
+    _In_ ULONG_PTR ProcessId)
+{
+    if (ProcessId == 0 || ProcessId > ULONG_MAX) {
+
+        supPrintfEvent(kduEventError,
+            "[!] Invalid process id specified\r\n");
+
+        return FALSE;
+
+    }
+
+    return TRUE;
+}
 
 /*
 * KDUProcessDmpSwitch
@@ -650,12 +674,13 @@ INT KDUProcessCommandLine(
                     NULL))
                 {
                     processId = strtou64(szParameter);
-
-                    retVal = KDUProcessPSObjectSwitch(HvciEnabled,
-                        NtBuildNumber,
-                        providerId,
-                        processId,
-                        PROTECTION_TYPE::PPLProtection);
+                    if (KDUValidateProcessId(processId)) {
+                        retVal = KDUProcessPSObjectSwitch(HvciEnabled,
+                            NtBuildNumber,
+                            providerId,
+                            processId,
+                            PPLProtection);
+                    }
                 }
 
                 else if (supGetCommandLineOption(CMD_PSS,
@@ -665,12 +690,13 @@ INT KDUProcessCommandLine(
                     NULL))
                 {
                     processId = strtou64(szParameter);
-
-                    retVal = KDUProcessPSObjectSwitch(HvciEnabled,
-                        NtBuildNumber,
-                        providerId,
-                        processId,
-                        PROTECTION_TYPE::SectionSigningProtection);
+                    if (KDUValidateProcessId(processId)) {
+                        retVal = KDUProcessPSObjectSwitch(HvciEnabled,
+                            NtBuildNumber,
+                            providerId,
+                            processId,
+                            SectionSigningProtection);
+                    }
                 }
 
                 else if (supGetCommandLineOption(CMD_PM,
@@ -680,12 +706,13 @@ INT KDUProcessCommandLine(
                     NULL))
                 {
                     processId = strtou64(szParameter);
-
-                    retVal = KDUProcessPMObjectSwitch(HvciEnabled,
-                        NtBuildNumber,
-                        providerId,
-                        processId,
-                        PS_MITIGATION_FLAGS1 | PS_MITIGATION_FLAGS2);
+                    if (KDUValidateProcessId(processId)) {
+                        retVal = KDUProcessPMObjectSwitch(HvciEnabled,
+                            NtBuildNumber,
+                            providerId,
+                            processId,
+                            PS_MITIGATION_FLAGS1 | PS_MITIGATION_FLAGS2);
+                    }
                 }
 
                 else if (supGetCommandLineOption(CMD_PM1,
@@ -695,12 +722,13 @@ INT KDUProcessCommandLine(
                     NULL))
                 {
                     processId = strtou64(szParameter);
-
-                    retVal = KDUProcessPMObjectSwitch(HvciEnabled,
-                        NtBuildNumber,
-                        providerId,
-                        processId,
-                        PS_MITIGATION_FLAGS1);
+                    if (KDUValidateProcessId(processId)) {
+                        retVal = KDUProcessPMObjectSwitch(HvciEnabled,
+                            NtBuildNumber,
+                            providerId,
+                            processId,
+                            PS_MITIGATION_FLAGS1);
+                    }
                 }
 
                 else if (supGetCommandLineOption(CMD_PM2,
@@ -710,12 +738,13 @@ INT KDUProcessCommandLine(
                     NULL))
                 {
                     processId = strtou64(szParameter);
-
-                    retVal = KDUProcessPMObjectSwitch(HvciEnabled,
-                        NtBuildNumber,
-                        providerId,
-                        processId,
-                        PS_MITIGATION_FLAGS2);
+                    if (KDUValidateProcessId(processId)) {
+                        retVal = KDUProcessPMObjectSwitch(HvciEnabled,
+                            NtBuildNumber,
+                            providerId,
+                            processId,
+                            PS_MITIGATION_FLAGS2);
+                    }
                 }
 
                 else if (supGetCommandLineOption(CMD_PSE,
@@ -751,6 +780,8 @@ INT KDUProcessCommandLine(
                     NULL))
                 {
                     processId = strtou64(szParameter);
+                    if (!KDUValidateProcessId(processId))
+                        break;
 
                     WCHAR szCmdLine[MAX_PATH] = { 0 };
                     _strcpy(szCmdLine, POWERSHELL_EXE); // default command line
@@ -786,7 +817,8 @@ INT KDUProcessCommandLine(
                         if (pplSigner > PsProtectedSignerApp) {
                             supPrintfEvent(kduEventError,
                                 "[!] Unsupported PPL signer level for Open Process Handle\r\n");
-                            return 1;
+                            retVal = ERROR_INVALID_PARAMETER;
+                            break;
                         }
                     }
 
@@ -806,11 +838,12 @@ INT KDUProcessCommandLine(
                     NULL))
                 {
                     processId = strtou64(szParameter);
-
-                    retVal = KDUProcessDmpSwitch(HvciEnabled,
-                        NtBuildNumber,
-                        providerId,
-                        (HANDLE)processId);
+                    if (KDUValidateProcessId(processId)) {
+                        retVal = KDUProcessDmpSwitch(HvciEnabled,
+                            NtBuildNumber,
+                            providerId,
+                            (HANDLE)processId);
+                    }
                 }
 
                 else {
