@@ -116,13 +116,13 @@ BOOL symLookupAddressBySymbol(
 
     if (g_symInitialized) {
 
-        symSize = sizeof(SYMBOL_INFO);
+        symSize = sizeof(SYMBOL_INFO) + (MAX_SYM_NAME * sizeof(CHAR));
 
         symbolInfo = (PSYMBOL_INFO)supHeapAlloc(symSize);
         if (symbolInfo) {
 
             symbolInfo->SizeOfStruct = sizeof(SYMBOL_INFO);
-            symbolInfo->MaxNameLen = 0;
+            symbolInfo->MaxNameLen = MAX_SYM_NAME;
 
             bResult = SymFromNameProto(
                 NtCurrentProcess(),

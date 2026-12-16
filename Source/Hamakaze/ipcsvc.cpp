@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        12 Nov 2026
+*  DATE:        14 Dec 2026
 *
 *  Inter-process communication, simplified ALPC server.
 *
@@ -209,6 +209,9 @@ DWORD WINAPI IpcPortThreadWorker(
             break;
 
         case LPC_REQUEST:
+
+            if (lpcRxMsg.Header.u1.s1.DataLength < sizeof(KDU_MSG))
+                break;
 
             pMsg = (PKDU_MSG)&lpcRxMsg.Data[0];
             __try {

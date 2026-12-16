@@ -281,9 +281,12 @@ BOOL KDUStorePayloadInSection(
         if (dataPtr) {
             RtlCopyMemory(dataPtr, ImageBase, isz);
 
-            printf_s("[+] Resolving kernel import for input driver\r\n");
-            supResolveKernelImport((ULONG_PTR)dataPtr, KernelImage, KernelBase);
+            if (!supResolveKernelImport((ULONG_PTR)dataPtr, KernelImage, KernelBase)) {
+                supPrintfEvent(kduEventError, "[!] Critical error during resolving ntoskrnl import, aborting operation\r\n");
+                break;
+            }
 
+            supPrintfEvent(kduEventInformation, "[+] Ntoskrnl import for input driver has been resolved\r\n");
         }
         else {
 

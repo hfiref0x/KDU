@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        14 Nov 2026
+*  DATE:        14 Dec 2026
 *
 *  Support routines header file.
 *
@@ -204,7 +204,7 @@ ULONG_PTR supGetNtOsBase(
     VOID);
 
 PBYTE supReadFileToBuffer(
-    _In_ LPWSTR lpFileName,
+    _In_ LPCWSTR lpFileName,
     _Inout_opt_ LPDWORD lpBufferSize);
 
 ULONG_PTR supGetProcAddress(
@@ -212,10 +212,15 @@ ULONG_PTR supGetProcAddress(
     _In_ ULONG_PTR KernelImage,
     _In_ LPCSTR FunctionName);
 
-VOID supResolveKernelImport(
+BOOL supResolveKernelImport(
     _In_ ULONG_PTR Image,
     _In_ ULONG_PTR KernelImage,
     _In_ ULONG_PTR KernelBase);
+
+BOOL supValidateImageLayout(
+    _In_ PBYTE RawFile,
+    _In_ ULONG DataSize,
+    _Out_ PULONG SizeOfImage);
 
 BOOL supQueryObjectFromHandle(
     _In_ HANDLE hOject,

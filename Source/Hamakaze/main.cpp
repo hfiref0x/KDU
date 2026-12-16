@@ -409,7 +409,7 @@ INT KDUProcessDrvMapSwitch(
             KDUProviderRelease(provContext);
         }
 
-        LdrUnloadDll(pvImage);
+        supHeapFree(pvImage);
     }
 
     return retVal;
@@ -783,7 +783,7 @@ INT KDUProcessCommandLine(
                         NULL))
                     {
                         pplSigner = strtou64(szParameter);
-                        if (pplSigner > PS_PROTECTED_SIGNER::PsProtectedSignerMax) {
+                        if (pplSigner > PsProtectedSignerApp) {
                             supPrintfEvent(kduEventError,
                                 "[!] Unsupported PPL signer level for Open Process Handle\r\n");
                             return 1;
@@ -967,7 +967,7 @@ VOID KDUIntroBanner()
         KDU_VERSION_BUILD,
         KDU_COPYRIGHT_YEAR,
         __TIMESTAMP__,
-        ntHeaders->OptionalHeader.CheckSum);
+        (ntHeaders != NULL) ? ntHeaders->OptionalHeader.CheckSum : 0);
 }
 
 /*

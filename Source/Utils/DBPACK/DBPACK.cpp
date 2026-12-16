@@ -4,9 +4,9 @@
 *
 *  TITLE:       DBPACK.CPP
 *
-*  VERSION:     1.06
+*  VERSION:     1.07
 *
-*  DATE:        08 Nov 2026
+*  DATE:        14 Dec 2026
 *
 *  DBPACK - KDU's Provider Database packager.
 *
@@ -382,12 +382,20 @@ BOOL BuildDatabase(
                 bCopyOk = FALSE;
             }
             else {
+                DWORD TotalCopied = 0;
                 while (ReadFile(hIn, g_CopyBuffer, sizeof(g_CopyBuffer), &ReadBytes, NULL) && ReadBytes) {
+                    TotalCopied += ReadBytes;
                     if (!WriteData(hOut, g_CopyBuffer, ReadBytes)) {
                         bCopyOk = FALSE;
                         break;
                     }
                 }
+
+                if (bCopyOk && TotalCopied != g_Items[i].Size) {
+                    OutputDebugStringA("Input file size changed during DB packing\n");
+                    bCopyOk = FALSE;
+                }
+
                 CloseHandle(hIn);
             }
 

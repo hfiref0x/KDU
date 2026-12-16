@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        14 Dec 2026
+*  DATE:        15 Dec 2026
 *
 *  Process/Thread DKOM related routines.
 *
@@ -1507,8 +1507,8 @@ BOOL KDURunCommandInheritee(
     }
     printf_s("[+] Created Process with PID %lu\r\n", pi.dwProcessId);
 
-    if (PPLsigner >= PS_PROTECTED_SIGNER::PsProtectedSignerMax) {
-        PPLsigner = PS_PROTECTED_SIGNER::PsProtectedSignerMax;
+    if (PPLsigner > PsProtectedSignerApp) {
+        PPLsigner = PsProtectedSignerApp;
         printf_s("[!] Capped the PPL level at %llu\r\n", PPLsigner);
     }
 
