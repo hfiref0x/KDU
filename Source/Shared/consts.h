@@ -28,8 +28,6 @@
 #define KDU_MIN_NTBUILDNUMBER   0x1DB1      //Windows 7 SP1
 #define KDU_MAX_NTBUILDNUMBER   0xFFFFFFFF  //Undefined
 
-#define IPC_GET_HANDLE          0x1337
-
 #define KDU_SYNC_MUTANT         0x2612
 
 #define NT_REG_PREP             L"\\Registry\\Machine"
