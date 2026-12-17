@@ -69,12 +69,14 @@
 // credits to https://www.vergiliusproject.com/kernels/x64/windows-11/25h2/_HANDLE_TABLE_ENTRY
 #define HandleTableOffset_all 0x8 // XP..25H2
 
-#define EPROCESS_TO_PROTECTION(Object, Offset) ((ULONG_PTR)(Object) + (Offset))
-#define EPROCESS_TO_SECTION_SIGNATURE_LEVEL(Object, Offset) ((ULONG_PTR)(Object) + (Offset))
-#define EPROCESS_TO_MITIGATIONFLAGS(Object, FlagsOffset) ((ULONG_PTR)(Object) + (FlagsOffset))
-
-#define EPROCESS_TO_OBJECT_TABLE(Object, Offset) ((ULONG_PTR)(Object) + (Offset))
-#define HANDLE_TABLE_OFFSET(Object, Offset) ((ULONG_PTR)(Object) + (Offset))
+//
+// Compute the kernel virtual address of a field inside an opaque
+// kernel object.The object is either an EPROCESS pointer or a
+// HANDLE_TABLE pointer; the Offset argument is one of the
+// offsets.*fields(or offsets.HandleTableOffset for handle tables).
+//
+#define PTR_AT_OFFSET(Object, Offset) \
+    ((ULONG_PTR)RtlOffsetToPointer((Object), (Offset)))
 
 typedef struct _KDU_EPROCESS_OFFSETS {
     ULONG_PTR PsProtectionOffset;

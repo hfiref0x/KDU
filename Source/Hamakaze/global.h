@@ -82,6 +82,7 @@ extern "C" {
 
 #include "shared/consts.h"
 #include "shared/kdubase.h"
+#include "shared/kduipc.h"
 #include "sig.h"
 #include "ipcsvc.h"
 #include "sup.h"

@@ -509,6 +509,9 @@
     <ClInclude Include="idrv\adlice.h">
       <Filter>Source Files\idrv</Filter>
     </ClInclude>
+    <ClInclude Include="..\Shared\kduipc.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="resource.rc">

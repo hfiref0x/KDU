@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        14 Dec 2026
+*  DATE:        17 Dec 2026
 *
 *  CI DSE corruption related routines.
 *  Based on DSEFix v1.3
@@ -356,9 +356,9 @@ NTSTATUS KDUQueryCiEnabled(
     _In_ SIZE_T SizeOfImage
 )
 {
-    NTSTATUS    ntStatus = STATUS_UNSUCCESSFUL;
-    SIZE_T      c;
-    LONG        rel = 0;
+    LONG     rel = 0;
+    NTSTATUS ntStatus = STATUS_UNSUCCESSFUL;
+    SIZE_T   c;
 
     *ResolvedAddress = 0;
 
@@ -375,6 +375,67 @@ NTSTATUS KDUQueryCiEnabled(
     }
 
     return ntStatus;
+}
+
+/*
+* KdupGetCiModuleName
+*
+* Purpose:
+*
+* Return the name of the module holding the CI variable for the given build:
+* ntoskrnl.exe exports g_CiEnabled before Win8, ci.dll exports g_CiOptions since.
+*
+*/
+LPWSTR KdupGetCiModuleName(
+    _In_ ULONG NtBuildNumber
+)
+{
+    if (NtBuildNumber < NT_WIN8_RTM)
+        return (LPWSTR)NTOSKRNL_EXE;
+
+    return (LPWSTR)CI_DLL;
+}
+
+/*
+* KdupLoadCiImageForResolution
+*
+* Purpose:
+*
+* Preload the module file for symbol/pattern resolution and report the result.
+*
+* Returned module must be released by the caller with FreeLibrary.
+*
+*/
+HMODULE KdupLoadCiImageForResolution(
+    _In_ LPCWSTR lpModuleName,
+    _In_ LPCSTR lpLoadPurpose
+)
+{
+    WCHAR szFullModuleName[MAX_PATH * 2];
+
+    szFullModuleName[0] = 0;
+    if (!GetSystemDirectory(szFullModuleName, MAX_PATH))
+        return 0;
+
+    _strcat(szFullModuleName, TEXT("\\"));
+    _strcat(szFullModuleName, lpModuleName);
+
+    HMODULE mappedImageBase = LoadLibraryEx(szFullModuleName, NULL, DONT_RESOLVE_DLL_REFERENCES);
+    if (mappedImageBase) {
+
+        printf_s("[+] Module \"%ws\" loaded for %s\r\n", lpModuleName, lpLoadPurpose);
+
+    }
+    else {
+
+        supPrintfEvent(kduEventError,
+            "[!] Could not load \"%ws\", GetLastError %lu\r\n",
+            lpModuleName,
+            GetLastError());
+
+    }
+
+    return mappedImageBase;
 }
 
 /*
@@ -532,7 +593,6 @@ NTSTATUS KDUQueryCiOptionsEx(
     return STATUS_SUCCESS;
 }
 
-
 /*
 * KDUQueryCiOptions
 *
@@ -587,25 +647,11 @@ ULONG_PTR KDUQueryCodeIntegrityVariableSymbol(
     LPCSTR lpSymbolName;
     HMODULE mappedImageBase;
 
-    WCHAR szFullModuleName[MAX_PATH * 2];
-
     if (symInit() == FALSE)
         return 0;
 
-    szFullModuleName[0] = 0;
-    if (!GetSystemDirectory(szFullModuleName, MAX_PATH))
-        return 0;
-
-    if (NtBuildNumber < NT_WIN8_RTM) {
-        lpModuleName = (LPWSTR)NTOSKRNL_EXE;
-        lpSymbolName = (LPCSTR)"g_CiEnabled";
-    }
-    else {
-        lpModuleName = (LPWSTR)CI_DLL;
-        lpSymbolName = (LPCSTR)"g_CiOptions";
-    }
-    _strcat(szFullModuleName, TEXT("\\"));
-    _strcat(szFullModuleName, lpModuleName);
+    lpModuleName = KdupGetCiModuleName(NtBuildNumber);
+    lpSymbolName = (NtBuildNumber < NT_WIN8_RTM) ? (LPCSTR)"g_CiEnabled" : (LPCSTR)"g_CiOptions";
 
     //
     // Query loaded (kernel) base of target module.
@@ -627,11 +673,8 @@ ULONG_PTR KDUQueryCodeIntegrityVariableSymbol(
     //
     // Preload module for pattern search.
     //
-    mappedImageBase = LoadLibraryEx(szFullModuleName, NULL, DONT_RESOLVE_DLL_REFERENCES);
+    mappedImageBase = KdupLoadCiImageForResolution(lpModuleName, "symbols lookup");
     if (mappedImageBase) {
-
-        printf_s("[+] Module \"%ws\" loaded for symbols lookup\r\n", lpModuleName);
-
         if (symLoadImageSymbols(lpModuleName, (PVOID)mappedImageBase, 0)) {
 
             if (symLookupAddressBySymbol(lpSymbolName, &kernelAddress)) {
@@ -651,14 +694,6 @@ ULONG_PTR KDUQueryCodeIntegrityVariableSymbol(
 
         symUnloadImageSymbols((PVOID)mappedImageBase);
         FreeLibrary(mappedImageBase);
-    }
-    else {
-
-        supPrintfEvent(kduEventError,
-            "[!] Could not load \"%ws\", GetLastError %lu\r\n",
-            lpModuleName,
-            GetLastError());
-
     }
 
     return Result;
@@ -684,15 +719,7 @@ ULONG_PTR KDUQueryCodeIntegrityVariableAddress(
     LPWSTR lpModuleName;
     HMODULE mappedImageBase;
 
-    WCHAR szFullModuleName[MAX_PATH * 2];
-
-    if (NtBuildNumber < NT_WIN8_RTM) {
-        lpModuleName = (LPWSTR)NTOSKRNL_EXE;
-    }
-    else {
-        lpModuleName = (LPWSTR)CI_DLL;
-    }
-
+    lpModuleName = KdupGetCiModuleName(NtBuildNumber);
     imageLoadedBase = supGetModuleBaseByName(lpModuleName, &loadedImageSize);
     if (imageLoadedBase == 0) {
 
@@ -702,20 +729,11 @@ ULONG_PTR KDUQueryCodeIntegrityVariableAddress(
         return 0;
     }
 
-    szFullModuleName[0] = 0;
-    if (!GetSystemDirectory(szFullModuleName, MAX_PATH))
-        return 0;
-
-    _strcat(szFullModuleName, TEXT("\\"));
-    _strcat(szFullModuleName, lpModuleName);
-
     //
     // Preload module for pattern search.
     //
-    mappedImageBase = LoadLibraryEx(szFullModuleName, NULL, DONT_RESOLVE_DLL_REFERENCES);
+    mappedImageBase = KdupLoadCiImageForResolution(lpModuleName, "pattern search");
     if (mappedImageBase) {
-
-        printf_s("[+] Module \"%ws\" loaded for pattern search\r\n", lpModuleName);
 
         if (NtBuildNumber < NT_WIN8_RTM) {
 
@@ -763,17 +781,6 @@ ULONG_PTR KDUQueryCodeIntegrityVariableAddress(
         }
 
         FreeLibrary(mappedImageBase);
-
-    }
-    else {
-
-        //
-        // Output error.
-        //
-        supPrintfEvent(kduEventError,
-            "[!] Could not load \"%ws\", GetLastError %lu\r\n",
-            lpModuleName,
-            GetLastError());
 
     }
 

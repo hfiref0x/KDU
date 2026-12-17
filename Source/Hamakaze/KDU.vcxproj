@@ -194,6 +194,7 @@
   <ItemGroup>
     <ClInclude Include="..\Shared\consts.h" />
     <ClInclude Include="..\Shared\kdubase.h" />
+    <ClInclude Include="..\Shared\kduipc.h" />
     <ClInclude Include="..\Shared\ldr\ldr.h" />
     <ClInclude Include="..\Shared\minirtl\cmdline.h" />
     <ClInclude Include="..\Shared\minirtl\minirtl.h" />

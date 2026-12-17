@@ -6,8 +6,8 @@
     <LocalDebuggerCommandArgumentsHistory>-prv 0 -map c:\install\dummy.sys|-prv 19 -map c:\install\dummy.sys|-test|-dse 0|-map C:\install\dummy.sys|</LocalDebuggerCommandArgumentsHistory>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <LocalDebuggerCommandArguments>-prv 22 -map c:\install\dummy.sys</LocalDebuggerCommandArguments>
+    <LocalDebuggerCommandArguments>-prv 22 -dse 6</LocalDebuggerCommandArguments>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
-    <LocalDebuggerCommandArgumentsHistory>-prv 66 -map c:\install\dummy.sys|-prv 21 -map c:\install\dummy.sys|-prv 21 -map c:\install\dummy.sys -scv 4|-prv 67 -map c:\install\dummy.sys|-prv 22 -map c:\install\dummy.sys|</LocalDebuggerCommandArgumentsHistory>
+    <LocalDebuggerCommandArgumentsHistory>-prv 21 -map c:\install\dummy.sys -scv 4|-prv 67 -map c:\install\dummy.sys|-prv 22 -map c:\install\dummy.sys|-prv 22 -dse 0|-prv 22 -dse 6|</LocalDebuggerCommandArgumentsHistory>
   </PropertyGroup>
 </Project>
