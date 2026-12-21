@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        14 Dec 2026
+*  DATE:        20 Dec 2026
 *
 *  KDU tests.
 *
@@ -49,7 +49,7 @@ VOID KDUTestLoad()
             supHeapFree(pvData);
         }
         else {
-            printf_s("[+] Provider[%lu] failed to load\r\n", provLoadData->Entries[i].ResourceId);
+            printf_s("[!] Provider[%lu] failed to load\r\n", provLoadData->Entries[i].ResourceId);
         }
     }
 }
