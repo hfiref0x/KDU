@@ -70,6 +70,8 @@ typedef NTSTATUS(CALLBACK* pfnLoadDriverCallback)(
 #define supQueryObjectInformation ntsupQueryObjectInformation
 #define supEnumSystemObjects ntsupEnumSystemObjects
 #define supFindModuleEntryByAddress ntsupFindModuleEntryByAddress
+#define supVirtualLock ntsupVirtualLock
+#define supVirtualUnlock ntsupVirtualUnlock
 
 #ifdef VERBOSE_FUNCTION_LOG
 #define FUNCTION_ENTER_MSG(lpFunctionName) printf_s("[>] Entering %s\r\n", lpFunctionName)

@@ -4,9 +4,9 @@
 *
 *  TITLE:       TANIKAZE.H
 *
-*  VERSION:     1.50
+*  VERSION:     1.51
 *
-*  DATE:        22 Sep 2026
+*  DATE:        15 Dec 2026
 *
 *  Tanikaze helper dll (part of KDU project).
 *
@@ -1043,6 +1043,21 @@ KDU_DB_ENTRY gProvEntry[] = {
         (LPWSTR)L"HP SW TOOLS DRIVER",
         (LPWSTR)L"hpwks",
         (LPWSTR)L"HP_WKS_SWTOOLS_DRIVER"
+    },
+
+    {
+        KDU_MIN_NTBUILDNUMBER,
+        KDU_MAX_NTBUILDNUMBER,
+        IDR_VBOXDRV,
+        KDU_PROVIDER_ORACLE_VBOXDRV,
+        KDU_VICTIM_DEFAULT,
+        SourceBaseNone,
+        KDUPROV_FLAGS_NO_VICTIM,
+        KDUPROV_SC_V4,
+        NULL,
+        (LPWSTR)L"Oracle VirtualBox VBoxDrv driver",
+        (LPWSTR)L"VBoxDrv",
+        (LPWSTR)L"VBoxDrv"
     }
 
 };

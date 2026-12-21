@@ -4,9 +4,9 @@
 *
 *  TITLE:       KDUPLIST.H
 *
-*  VERSION:     1.50
+*  VERSION:     1.51
 *
-*  DATE:        19 Sep 2026
+*  DATE:        19 Dec 2026
 *
 *  Providers global list.
 *
@@ -55,6 +55,7 @@
 #include "idrv/matrox.h"
 #include "idrv/leco.h"
 #include "idrv/adlice.h"
+#include "idrv/vbox.h"
 
 //
 // Victims public array.
@@ -1857,6 +1858,32 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provWritePhysicalMemory)HpWksWritePhysicalMemory,
 
         (provValidatePrerequisites)KDUValidatePrerequisitesForSuperfetch,
+
+        (provOpenProcess)NULL
+    },
+
+    // 68
+    {
+        NULL,
+
+        (provStartVulnerableDriver)VBoxStartVulnerableDriver,
+        (provStopVulnerableDriver)VBoxStopVulnerableDriver,
+
+        (provRegisterDriver)NULL,
+        (provUnregisterDriver)NULL,
+        (provPreOpenDriver)NULL,
+        (provPostOpenDriver)KDUProviderPostOpen,
+        (provMapDriver)VBoxMapDriver,
+        (provControlDSE)VBoxControlDSE,
+
+        (provReadKernelVM)VBoxReadKernelVM,
+        (provWriteKernelVM)VBoxWriteKernelVM,
+
+        (provVirtualToPhysical)NULL,
+        (provReadPhysicalMemory)NULL,
+        (provWritePhysicalMemory)NULL,
+
+        (provValidatePrerequisites)NULL,
 
         (provOpenProcess)NULL
     }

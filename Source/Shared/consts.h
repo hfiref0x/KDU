@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        12 Nov 2026
+*  DATE:        15 Dec 2026
 *
 *  Global consts.
 *
@@ -178,6 +178,7 @@
 #define IDR_ADLICE_ROOTLASER            167
 #define IDR_KONTRON_KTAPI               168
 #define IDR_HP_WKS_TOOLS                169
+#define IDR_VBOXDRV                     170
 
 //
 // Vulnerable drivers providers id
@@ -250,6 +251,7 @@
 #define KDU_PROVIDER_ADLICE_ROOTLASER   65
 #define KDU_PROVIDER_KONTRON_KTAPI      66
 #define KDU_PROVIDER_HP_WKS_TOOLS       67
+#define KDU_PROVIDER_ORACLE_VBOXDRV     68
 
 #define KDU_PROVIDER_DEFAULT KDU_PROVIDER_INTEL_NAL
 

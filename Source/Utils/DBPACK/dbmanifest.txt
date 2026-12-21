@@ -65,6 +65,7 @@
 167="drv\\RootLaser.bin"
 168="drv\\ktapi.bin"
 169="drv\\hpwks.bin"
+170="drv\\vboxdrv_316.bin"
 1000="data\\dbutilcat.bin"
 1001="data\\dbutilinf.bin"
 1002="data\\KMUEXE.bin"
