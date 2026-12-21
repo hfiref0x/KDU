@@ -115,8 +115,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $zipName = "kdu_${{ github.ref_name }}.zip"
-          Compress-Archive -Path Package\Application\* -DestinationPath "Package\$zipName" -Force
+          $tag = $env:GITHUB_REF_NAME
+          $zipPath = "Package\kdu_$tag.zip"
+          Compress-Archive -Path Package\Application\* -DestinationPath $zipPath -Force
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
             Write-Host "Release $tag already exists; uploading asset with --clobber."
