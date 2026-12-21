@@ -117,5 +117,12 @@ jobs:
         run: |
           $zipName = "kdu_${{ github.ref_name }}.zip"
           Compress-Archive -Path Package\Application\* -DestinationPath "Package\$zipName" -Force
-          gh release create "${{ github.ref_name }}" "Package\$zipName" --title "KDU ${{ github.ref_name }}" --generate-notes
-
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag already exists; uploading asset with --clobber."
+            gh release upload $tag $zipPath --clobber
+          } else {
+            Write-Host "Release $tag not found; creating."
+            gh release create $tag $zipPath --title "KDU $tag" --generate-notes
+          }
+          
