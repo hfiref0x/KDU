@@ -36,6 +36,7 @@
 #include <Windows.h>
 #include <ntstatus.h>
 #include "../Shared/ntos/ntos.h"
+#include "../Shared/kduipc.h"
 
 #if defined(__cplusplus)
 extern "C" {

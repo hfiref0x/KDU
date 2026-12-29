@@ -1,12 +1,12 @@
 /*******************************************************************************
 *
-*  (C) COPYRIGHT AUTHORS, 2022
+*  (C) COPYRIGHT AUTHORS, 2022 - 2026
 *
 *  TITLE:       ASIO.CPP
 *
-*  VERSION:     1.20
+*  VERSION:     1.51
 *
-*  DATE:        10 Feb 2022
+*  DATE:        14 Dec 2026
 *
 *  Asus hack-o-rama v3.
 *
@@ -46,14 +46,14 @@ VOID RegisterTrustedCallerForAsIO()
         InitializeObjectAttributes(&objectAttributes, &deviceName, OBJ_CASE_INSENSITIVE, NULL, NULL);
 
         ntStatus = NtCreateFile(&deviceHandle,
-            GENERIC_READ | GENERIC_WRITE,
+            GENERIC_READ | GENERIC_WRITE | SYNCHRONIZE,
             &objectAttributes,
             &ioStatusBlock,
             NULL,
             0,
             0,
             FILE_OPEN,
-            0,
+            FILE_SYNCHRONOUS_IO_NONALERT,
             NULL,
             0);
 

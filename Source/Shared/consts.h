@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        12 Nov 2026
+*  DATE:        15 Dec 2026
 *
 *  Global consts.
 *
@@ -22,15 +22,13 @@
 #define KDU_VERSION_MAJOR       1
 #define KDU_VERSION_MINOR       5
 #define KDU_VERSION_REVISION    1
-#define KDU_VERSION_BUILD       2611
+#define KDU_VERSION_BUILD       2612
 #define KDU_COPYRIGHT_YEAR      2026
 
 #define KDU_MIN_NTBUILDNUMBER   0x1DB1      //Windows 7 SP1
 #define KDU_MAX_NTBUILDNUMBER   0xFFFFFFFF  //Undefined
 
-#define IPC_GET_HANDLE          0x1337
-
-#define KDU_SYNC_MUTANT         0x2611
+#define KDU_SYNC_MUTANT         0x2612
 
 #define NT_REG_PREP             L"\\Registry\\Machine"
 #define DRIVER_REGKEY           L"%wS\\System\\CurrentControlSet\\Services\\%wS"
@@ -180,6 +178,7 @@
 #define IDR_ADLICE_ROOTLASER            167
 #define IDR_KONTRON_KTAPI               168
 #define IDR_HP_WKS_TOOLS                169
+#define IDR_VBOXDRV                     170
 
 //
 // Vulnerable drivers providers id
@@ -252,6 +251,7 @@
 #define KDU_PROVIDER_ADLICE_ROOTLASER   65
 #define KDU_PROVIDER_KONTRON_KTAPI      66
 #define KDU_PROVIDER_HP_WKS_TOOLS       67
+#define KDU_PROVIDER_ORACLE_VBOXDRV     68
 
 #define KDU_PROVIDER_DEFAULT KDU_PROVIDER_INTEL_NAL
 

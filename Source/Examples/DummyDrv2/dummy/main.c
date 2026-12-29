@@ -1,12 +1,12 @@
 /*******************************************************************************
 *
-*  (C) COPYRIGHT AUTHORS, 2016 - 2021
+*  (C) COPYRIGHT AUTHORS, 2016 - 2026
 *
 *  TITLE:       MAIN.C
 *
-*  VERSION:     1.03
+*  VERSION:     1.04
 *
-*  DATE:        02 Apr 2021
+*  DATE:        15 Dec 2026
 *
 *  Example driver #2 for driver loaders usage (KDU/ALICE)
 *
@@ -16,7 +16,9 @@
 * PARTICULAR PURPOSE.
 *
 *******************************************************************************/
+#pragma component(browser, off, references)
 #include <ntddk.h>
+#pragma component(browser, on, references)
 #include "main.h"
 
 /*
@@ -83,7 +85,7 @@ NTSTATUS DevioctlDispatch(
     _Inout_ struct _IRP* Irp
 )
 {
-    NTSTATUS				status = STATUS_SUCCESS;
+    NTSTATUS                status = STATUS_SUCCESS;
     ULONG					bytesIO = 0;
     PIO_STACK_LOCATION		stack;
     BOOLEAN					condition = FALSE;
@@ -196,7 +198,7 @@ NTSTATUS CreateDispatch(
     _Inout_ struct _IRP* Irp
 )
 {
-    NTSTATUS status = Irp->IoStatus.Status;
+    NTSTATUS status = STATUS_SUCCESS;
     UNREFERENCED_PARAMETER(DeviceObject);
 
     DbgPrintEx(DPFLTR_DEFAULT_ID,
@@ -204,6 +206,8 @@ NTSTATUS CreateDispatch(
         "[%s] Create\r\n",
         __FUNCTION__);
 
+    Irp->IoStatus.Status = status;
+    Irp->IoStatus.Information = 0;
     IoCompleteRequest(Irp, IO_NO_INCREMENT);
     return status;
 }
@@ -221,7 +225,7 @@ NTSTATUS CloseDispatch(
     _Inout_ struct _IRP* Irp
 )
 {
-    NTSTATUS status = Irp->IoStatus.Status;
+    NTSTATUS status = STATUS_SUCCESS;
     UNREFERENCED_PARAMETER(DeviceObject);
 
     DbgPrintEx(DPFLTR_DEFAULT_ID,
@@ -229,6 +233,8 @@ NTSTATUS CloseDispatch(
         "[%s] Close\r\n",
         __FUNCTION__);
 
+    Irp->IoStatus.Status = status;
+    Irp->IoStatus.Information = 0;
     IoCompleteRequest(Irp, IO_NO_INCREMENT);
     return status;
 }

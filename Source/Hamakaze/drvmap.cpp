@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        16 Nov 2026
+*  DATE:        14 Dec 2026
 *
 *  Driver mapping routines.
 *
@@ -281,9 +281,12 @@ BOOL KDUStorePayloadInSection(
         if (dataPtr) {
             RtlCopyMemory(dataPtr, ImageBase, isz);
 
-            printf_s("[+] Resolving kernel import for input driver\r\n");
-            supResolveKernelImport((ULONG_PTR)dataPtr, KernelImage, KernelBase);
+            if (!supResolveKernelImport((ULONG_PTR)dataPtr, KernelImage, KernelBase)) {
+                supPrintfEvent(kduEventError, "[!] Critical error during resolving ntoskrnl import, aborting operation\r\n");
+                break;
+            }
 
+            supPrintfEvent(kduEventInformation, "[+] Ntoskrnl import for input driver has been resolved\r\n");
         }
         else {
 
@@ -1258,7 +1261,7 @@ BOOL KDUMapDriver(
             // Currently unused.
             //
             if (Context->DispatchRva != 0) {
-                ULONG overrideRva = (ULONG)Context->ArbitraryData;
+                ULONG overrideRva = (ULONG)Context->DispatchRva;
                 printf_s("[+] Victim dispatch RVA override: 0x%lX (signature said 0x%lX)\r\n",
                     overrideRva, dispatchOffset);
                 dispatchOffset = overrideRva;

@@ -4,9 +4,9 @@
 *
 *  TITLE:       KDUPLIST.H
 *
-*  VERSION:     1.50
+*  VERSION:     1.51
 *
-*  DATE:        19 Sep 2026
+*  DATE:        19 Dec 2026
 *
 *  Providers global list.
 *
@@ -55,6 +55,7 @@
 #include "idrv/matrox.h"
 #include "idrv/leco.h"
 #include "idrv/adlice.h"
+#include "idrv/vbox.h"
 
 //
 // Victims public array.
@@ -97,6 +98,7 @@ static KDU_VICTIM_PROVIDER g_KDUVictims[] = {
 //
 static KDU_PROVIDER g_KDUProviders[] =
 {
+    // 0
     {
         NULL,
 
@@ -122,6 +124,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 1
     {
         NULL,
 
@@ -147,6 +150,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 2
     {
         NULL,
 
@@ -172,6 +176,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 3
     {
         NULL,
 
@@ -197,6 +202,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 4
     {
         NULL,
 
@@ -222,6 +228,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 5
     {
         NULL,
 
@@ -247,6 +254,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 6
     {
         NULL,
 
@@ -272,6 +280,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 7
     {
         NULL,
 
@@ -297,6 +306,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 8
     {
         NULL,
 
@@ -322,6 +332,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 9
     {
         NULL,
 
@@ -347,6 +358,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 10
     {
         NULL,
 
@@ -372,6 +384,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 11
     {
         NULL,
 
@@ -397,6 +410,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 12
     {
         NULL,
 
@@ -422,6 +436,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 13
     {
         NULL,
 
@@ -447,6 +462,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 14
     {
         NULL,
 
@@ -472,6 +488,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 15
     {
         NULL,
 
@@ -497,6 +514,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 16
     {
         NULL,
 
@@ -522,6 +540,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 17
     {
         NULL,
 
@@ -547,6 +566,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 18
     {
         NULL,
 
@@ -572,6 +592,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)KphOpenProcess
     },
 
+    // 19
     {
         NULL,
 
@@ -597,6 +618,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)PexOpenProcess
     },
 
+    // 20
     {
         NULL,
 
@@ -622,6 +644,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 21
     {
         NULL,
 
@@ -647,6 +670,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)DbkOpenProcess
     },
 
+    // 22
     {
         NULL,
 
@@ -672,6 +696,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 23
     {
         NULL,
 
@@ -697,6 +722,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 24
     {
         NULL,
 
@@ -722,6 +748,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 25
     {
         NULL,
 
@@ -747,6 +774,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)ZmOpenProcess
     },
 
+    // 26
     {
         NULL,
 
@@ -772,6 +800,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 27
     {
         NULL,
 
@@ -797,6 +826,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 28
     {
         NULL,
 
@@ -822,6 +852,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 29
     {
         NULL,
 
@@ -846,7 +877,8 @@ static KDU_PROVIDER g_KDUProviders[] =
 
         (provOpenProcess)NULL
     },
-
+    
+    // 30
     {
         NULL,
 
@@ -872,6 +904,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 31
     {
         NULL,
 
@@ -897,6 +930,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 32
     {
         NULL,
 
@@ -922,6 +956,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 33
     {
         NULL,
 
@@ -947,6 +982,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 34
     {
         NULL,
 
@@ -972,6 +1008,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 35
     {
         NULL,
 
@@ -997,6 +1034,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 36
     {
         NULL,
 
@@ -1022,6 +1060,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 37
     {
         NULL,
 
@@ -1047,6 +1086,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    //38
     {
         NULL,
 
@@ -1072,6 +1112,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 39
     {
         NULL,
 
@@ -1097,6 +1138,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)EchoDrvOpenProcess
     },
 
+    // 40
     {
         NULL,
 
@@ -1122,6 +1164,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 41
     {
         NULL,
 
@@ -1145,8 +1188,9 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provValidatePrerequisites)NULL,
 
         (provOpenProcess)BeDrvOpenProcess
-     },
+    },
 
+    // 42
     {
         NULL,
 
@@ -1172,7 +1216,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
-
+    // 43
     {
         NULL,
 
@@ -1198,6 +1242,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)RazerOpenProcess
     },
 
+    // 44
     {
         NULL,
 
@@ -1223,6 +1268,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 45
     {
         NULL,
 
@@ -1248,6 +1294,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 46
     {
         NULL,
 
@@ -1273,6 +1320,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 47
     {
         NULL,
 
@@ -1298,6 +1346,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 48
     {
         NULL,
 
@@ -1323,6 +1372,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 49
     {
         NULL,
 
@@ -1348,7 +1398,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
-
+    // 50
     {
         NULL,
 
@@ -1374,7 +1424,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
-
+    // 51
     {
         NULL,
 
@@ -1400,6 +1450,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 52
     {
         NULL,
 
@@ -1425,6 +1476,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 53
     {
         NULL,
 
@@ -1448,8 +1500,9 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provValidatePrerequisites)NULL,
 
         (provOpenProcess)NULL
-     },
+    },
 
+    // 54
     {
         NULL,
 
@@ -1475,6 +1528,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 55
     {
         NULL,
 
@@ -1500,6 +1554,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 56
     {
         NULL,
 
@@ -1525,6 +1580,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 57
     {
         NULL,
 
@@ -1550,6 +1606,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 58
     {
         NULL,
 
@@ -1573,8 +1630,9 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provValidatePrerequisites)NULL,
 
         (provOpenProcess)NULL
-     },
+    },
 
+    // 59
     {
         NULL,
         (provStartVulnerableDriver)KDUProvStartVulnerableDriver,
@@ -1598,6 +1656,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 60
     {
         NULL,
         (provStartVulnerableDriver)KDUProvStartVulnerableDriver,
@@ -1621,6 +1680,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 61
     {
         NULL,
 
@@ -1646,6 +1706,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 62
     {
         NULL,
 
@@ -1671,6 +1732,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 63
     {
         NULL,
 
@@ -1696,6 +1758,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 64
     {
         NULL,
 
@@ -1721,6 +1784,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    //65
     {
         NULL,
 
@@ -1746,6 +1810,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 66
     {
         NULL,
 
@@ -1771,6 +1836,7 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provOpenProcess)NULL
     },
 
+    // 67
     {
         NULL,
 
@@ -1792,6 +1858,32 @@ static KDU_PROVIDER g_KDUProviders[] =
         (provWritePhysicalMemory)HpWksWritePhysicalMemory,
 
         (provValidatePrerequisites)KDUValidatePrerequisitesForSuperfetch,
+
+        (provOpenProcess)NULL
+    },
+
+    // 68
+    {
+        NULL,
+
+        (provStartVulnerableDriver)VBoxStartVulnerableDriver,
+        (provStopVulnerableDriver)VBoxStopVulnerableDriver,
+
+        (provRegisterDriver)NULL,
+        (provUnregisterDriver)NULL,
+        (provPreOpenDriver)NULL,
+        (provPostOpenDriver)KDUProviderPostOpen,
+        (provMapDriver)VBoxMapDriver,
+        (provControlDSE)VBoxControlDSE,
+
+        (provReadKernelVM)VBoxReadKernelVM,
+        (provWriteKernelVM)VBoxWriteKernelVM,
+
+        (provVirtualToPhysical)NULL,
+        (provReadPhysicalMemory)NULL,
+        (provWritePhysicalMemory)NULL,
+
+        (provValidatePrerequisites)NULL,
 
         (provOpenProcess)NULL
     }

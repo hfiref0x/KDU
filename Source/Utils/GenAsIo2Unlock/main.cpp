@@ -1,12 +1,12 @@
 /*******************************************************************************
 *
-*  (C) COPYRIGHT AUTHORS, 2020 - 2021
+*  (C) COPYRIGHT AUTHORS, 2020 - 2026
 *
 *  TITLE:       MAIN.CPP
 *
 *  VERSION:     1.00
 *
-*  DATE:        18 Apr 2021
+*  DATE:        14 Dec 2026
 *
 *  AsIo2 "unlock" resource generator and binder.
 *
@@ -181,7 +181,7 @@ VOID ProcessFile(
     BYTE Buffer[16];
     DWORD aKey[4] = { 0x16157EAA, 0xA6D2AE28, 0x8815F7AB, 0x3C4FCF09 };
 
-    HCRYPTPROV hProv;
+    HCRYPTPROV hProv = NULL;
     HCRYPTKEY hKey = NULL;
     DWORD bytesIO = 0;
     DWORD dwMode;
@@ -265,7 +265,7 @@ VOID ProcessFile(
     } while (FALSE);
 
     if (hKey) CryptDestroyKey(hKey);
-    CryptReleaseContext(hProv, 0);
+    if (hProv) CryptReleaseContext(hProv, 0);
 
     printf_s("[G] Generating AsIo2 unlock resource\n");
 

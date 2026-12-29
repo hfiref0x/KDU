@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        08 Nov 2026
+*  DATE:        20 Dec 2026
 *
 *  KDU tests.
 *
@@ -49,7 +49,7 @@ VOID KDUTestLoad()
             supHeapFree(pvData);
         }
         else {
-            printf_s("[+] Provider[%lu] failed to load\r\n", provLoadData->Entries[i].ResourceId);
+            printf_s("[!] Provider[%lu] failed to load\r\n", provLoadData->Entries[i].ResourceId);
         }
     }
 }
@@ -119,6 +119,8 @@ VOID TestBrute(PKDU_CONTEXT Context)
             printf_s("[+] Number of pages found: %llu\r\n", params.ccPagesFound);
 
         }
+
+        VpRelease(Context->Victim, &victimDeviceHandle);
     }
 }
 
@@ -288,7 +290,7 @@ VOID KDUTest()
     //KDUTestLoad();
     //TestSymbols();
     //KDUTestDSEQuery(NT_WIN11_24H2);
-    Context = KDUProviderCreate(KDU_PROVIDER_ADLICE_ROOTLASER,
+    Context = KDUProviderCreate(KDU_PROVIDER_HP_WKS_TOOLS,
         FALSE,
         NT_WIN10_20H1,
         KDU_SHELLCODE_V1,

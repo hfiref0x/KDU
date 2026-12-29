@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        08 Nov 2026
+*  DATE:        16 Dec 2026
 *
 *  Victim support routines.
 *
@@ -130,6 +130,34 @@ NTSTATUS VppLoadUnloadDriver(
 }
 
 /*
+* VppMapVictimImage
+*
+* Purpose:
+*
+* Map the victim driver image from the raw resource buffer.
+*
+*/
+PVOID VppMapVictimImage(
+    _In_ PBYTE DriverBuffer,
+    _Out_ PDWORD ImageSize
+)
+{
+    PVOID vpImage = PELoaderLoadImage(DriverBuffer, ImageSize);
+    if (vpImage == NULL) {
+
+        supPrintfEvent(kduEventError,
+            "[!] Could not map victim image, abort\r\n");
+
+        SetLastError(ERROR_INTERNAL_ERROR);
+    }
+    else {
+        printf_s("[+] Mapped victim image at %p with size 0x%lX bytes\r\n", vpImage, *ImageSize);
+    }
+
+    return vpImage;
+}
+
+/*
 * VppBuildDriverName
 *
 * Purpose:
@@ -243,18 +271,11 @@ BOOL VpCreateCallback(
             if (VictimImage) {
 
                 DWORD vSize = 0;
-                PVOID vpImage = PELoaderLoadImage(drvBuffer, &vSize);
-
+                PVOID vpImage = VppMapVictimImage(drvBuffer, &vSize);
                 if (vpImage == NULL) {
-
-                    supPrintfEvent(kduEventError,
-                        "[!] Could not map victim image, abort\r\n");
-
-                    SetLastError(ERROR_INTERNAL_ERROR);
+                    supHeapFree(drvBuffer);
                     break;
                 }
-
-                printf_s("[+] Mapped victim image at %p with size 0x%lX bytes\r\n", vpImage, vSize);
 
                 *VictimImage = vpImage;
             }
@@ -273,6 +294,15 @@ BOOL VpCreateCallback(
             supHeapFree(drvBuffer);
 
             if (resourceSize != writeBytes) {
+
+                //
+                // Mapped image is no longer usable, release it here so
+                // callers that do not run VpRelease on failure do not leak it.
+                //
+                if (VictimImage && *VictimImage) {
+                    VirtualFree(*VictimImage, 0, MEM_RELEASE);
+                    *VictimImage = NULL;
+                }
 
                 //
                 // Driver is in use.
@@ -498,20 +528,13 @@ BOOL VpCreateFromExistingCallback(
         }
 
         DWORD vSize = 0;
-        PVOID vpImage = PELoaderLoadImage(drvBuffer, &vSize);
+        PVOID vpImage = VppMapVictimImage(drvBuffer, &vSize);
 
         supHeapFree(drvBuffer);
 
         if (vpImage == NULL) {
-
-            supPrintfEvent(kduEventError,
-                "[!] Could not map victim image, abort\r\n");
-
-            SetLastError(ERROR_INTERNAL_ERROR);
             return FALSE;
         }
-
-        printf_s("[+] Mapped victim image at %p with size 0x%lX bytes\r\n", vpImage, vSize);
 
         *VictimImage = vpImage;
 
@@ -688,6 +711,10 @@ BOOL VpQueryInformation(
                     if (target) {
                         driverInfo->LoadedImageBase = (ULONG_PTR)target->ImageBase;
                         driverInfo->ImageSize = target->ImageSize;
+                    }
+                    else {
+                        SetLastError(ERROR_NOT_FOUND);
+                        bResult = FALSE;
                     }
 
                     RtlFreeAnsiString(&driverNameAs);

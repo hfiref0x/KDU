@@ -1,12 +1,12 @@
 /*******************************************************************************
 *
-*  (C) COPYRIGHT AUTHORS, 2022 - 2023
+*  (C) COPYRIGHT AUTHORS, 2022 - 2026
 *
 *  TITLE:       LDR.CPP
 *
-*  VERSION:     1.16
+*  VERSION:     1.17
 *
-*  DATE:        23 Dec 2023
+*  DATE:        15 Dec 2026
 *
 * THIS CODE AND INFORMATION IS PROVIDED "AS IS" WITHOUT WARRANTY OF
 * ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING BUT NOT LIMITED
@@ -36,6 +36,7 @@ DWORD align_le(
     DWORD align
 )
 {
+    if (align == 0) return p;
     if ((p % align) == 0)
         return p;
 
@@ -120,9 +121,27 @@ LPVOID PELoaderLoadImage(
         sections = (PIMAGE_SECTION_HEADER)((PBYTE)fileh + sizeof(IMAGE_FILE_HEADER) + fileh->SizeOfOptionalHeader);
         for (c = 0; c < fileh->NumberOfSections; c++) {
             if ((sections[c].SizeOfRawData > 0) && (sections[c].PointerToRawData > 0)) {
+
+                //
+                // Validate the destination range against the allocated image.
+                // Note the copy size is rounded up to FileAlignment.
+                //
+                DWORD copySize = align_gt(sections[c].SizeOfRawData, popth->FileAlignment);
+                DWORD dstEnd;
+
+                if (copySize > popth->SizeOfImage ||
+                    sections[c].VirtualAddress >= popth->SizeOfImage ||
+                    (dstEnd = sections[c].VirtualAddress + copySize) < sections[c].VirtualAddress ||
+                    dstEnd > popth->SizeOfImage)
+                {
+                    SetLastError(ERROR_BAD_EXE_FORMAT);
+                    VirtualFree(exeBuffer, 0, MEM_RELEASE);
+                    return NULL;
+                }
+
                 memcpy((PBYTE)exeBuffer + sections[c].VirtualAddress,
                     (PBYTE)Buffer + align_le(sections[c].PointerToRawData, popth->FileAlignment),
-                    align_gt(sections[c].SizeOfRawData, popth->FileAlignment));
+                    copySize);
             }
         }
 
@@ -139,18 +158,27 @@ LPVOID PELoaderLoadImage(
                 delta = (DWORD_PTR)exeBuffer - popth->ImageBase;
 
                 c = 0;
-                while (c < rsz) {
+                while (c + sizeof(IMAGE_BASE_RELOCATION) <= rsz) {
+
+                    if (rel->SizeOfBlock < sizeof(IMAGE_BASE_RELOCATION) ||
+                        (rsz - c) < rel->SizeOfBlock)
+                        break;
+
                     p = sizeof(IMAGE_BASE_RELOCATION);
                     chains = (LPWORD)((PBYTE)rel + p);
 
-                    while (p < rel->SizeOfBlock) {
-
+                    while (p + sizeof(WORD) <= rel->SizeOfBlock) {
+                        ULONG fixupRVA = rel->VirtualAddress + (*chains & 0x0fff);
                         switch (*chains >> 12) {
                         case IMAGE_REL_BASED_HIGHLOW:
-                            *(LPDWORD)((ULONG_PTR)exeBuffer + rel->VirtualAddress + (*chains & 0x0fff)) += (DWORD)delta;
+                            if (fixupRVA + sizeof(DWORD) <= popth->SizeOfImage) {
+                                *(LPDWORD)((ULONG_PTR)exeBuffer + fixupRVA) += (DWORD)delta;                           
+                            }
                             break;
                         case IMAGE_REL_BASED_DIR64:
-                            *(PULONGLONG)((ULONG_PTR)exeBuffer + rel->VirtualAddress + (*chains & 0x0fff)) += delta;
+                            if (fixupRVA + sizeof(ULONGLONG) <= popth->SizeOfImage) {
+                                *(PULONGLONG)((ULONG_PTR)exeBuffer + fixupRVA) += delta;                                
+                            }
                             break;
                         }
 

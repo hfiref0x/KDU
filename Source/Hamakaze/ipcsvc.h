@@ -1,12 +1,12 @@
 /*******************************************************************************
 *
-*  (C) COPYRIGHT AUTHORS, 2022
+*  (C) COPYRIGHT AUTHORS, 2022 - 2026
 *
 *  TITLE:       IPCSVC.H
 *
-*  VERSION:     1.20
+*  VERSION:     1.51
 *
-*  DATE:        10 Feb 2022
+*  DATE:        14 Dec 2026
 *
 *  Inter-process communication prototypes and definitions.
 *
@@ -18,20 +18,6 @@
 *******************************************************************************/
 
 #pragma once
-
-#define KDU_PORT_NAME L"\\KduPort"
-
-typedef struct _KDU_LPC_MESSAGE {
-    PORT_MESSAGE64 Header;
-    BYTE Data[128];
-} KDU_LPC_MESSAGE, * PKDU_LPC_MESSAGE;
-
-typedef struct _KDU_MSG {
-    ULONG Function;
-    NTSTATUS Status;
-    ULONG64 Data;
-    ULONG64 ReturnedLength;
-} KDU_MSG, * PKDU_MSG;
 
 typedef VOID(CALLBACK* IpcOnReceive)(
     _In_ PCLIENT_ID ClientId,

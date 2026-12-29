@@ -1,12 +1,12 @@
 /*******************************************************************************
 *
-*  (C) COPYRIGHT AUTHORS, 2020 - 2024
+*  (C) COPYRIGHT AUTHORS, 2020 - 2026
 *
 *  TITLE:       INTEL.CPP
 *
-*  VERSION:     1.42
+*  VERSION:     1.51
 *
-*  DATE:        01 Apr 2024
+*  DATE:        14 Dec 2026
 *
 *  Intel drivers routines.
 *
@@ -344,6 +344,9 @@ BOOL WINAPI NalReadVirtualMemoryEx(
                 }
 
                 NalUnmapAddress(DeviceHandle, newVirt, NumberOfBytes);
+            }
+            else {
+                dwError = GetLastError();
             }
         }
         else {

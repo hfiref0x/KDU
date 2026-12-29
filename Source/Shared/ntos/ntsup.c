@@ -4,9 +4,9 @@
 *
 *  TITLE:       NTSUP.C
 *
-*  VERSION:     2.34
+*  VERSION:     2.35
 *
-*  DATE:        18 Aug 2026
+*  DATE:        14 Dec 2026
 *
 *  Native API support functions.
 *
@@ -1906,7 +1906,7 @@ PVOID NTAPI ntsupGetModuleEntryByAddress(
 PVOID NTAPI ntsupFindModuleNameByAddress(
     _In_ PRTL_PROCESS_MODULES ModulesList,
     _In_ PVOID Address,
-    _Inout_	LPWSTR Buffer,
+    _Inout_ LPWSTR Buffer,
     _In_ DWORD ccBuffer //size of buffer in chars
 )
 {
@@ -2759,8 +2759,29 @@ NTSTATUS NTAPI ntsupQueryProcessImageFileNameByProcessId(
             sizeof(SYSTEM_PROCESS_ID_INFORMATION),
             NULL);
 
-        if (!NT_SUCCESS(ntStatus))
+        if (!NT_SUCCESS(ntStatus)) {
             FreeMem(processData.ImageName.Buffer);
+
+            if (ntStatus == STATUS_INFO_LENGTH_MISMATCH) {
+
+                //
+                // Kernel reports the required image name length (in bytes,
+                // excluding terminator) in ImageName.Length. Grow the buffer,
+                // bail out if there is no progress possible or the size is
+                // not sane.
+                //
+                ULONG required = processData.ImageName.Length + sizeof(UNICODE_NULL);
+
+                if (required <= processData.ImageName.MaximumLength ||
+                    required > MAX_NTSUP_BUFFER_SIZE)
+                {
+                    return STATUS_NAME_TOO_LONG;
+                }
+
+                processData.ImageName.MaximumLength = (USHORT)required;
+
+            }
+        }
 
     } while (ntStatus == STATUS_INFO_LENGTH_MISMATCH);
 

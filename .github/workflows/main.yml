@@ -3,9 +3,14 @@ name: Build KDU
 on:
   push:
     branches: [ "master" ]
+    tags: [ "v*" ]
   pull_request:
     branches: [ "master" ]
   workflow_dispatch:
+
+# Contents write access is required for the tag release step.
+permissions:
+  contents: write
 
 env:
   BUILD_CONFIGURATION: Release
@@ -101,5 +106,24 @@ jobs:
       - name: Upload KDU snapshot
         uses: actions/upload-artifact@v6
         with:
-          name: kdu_snapshot.zip
+          name: kdu_snapshot-${{ github.sha }}
           path: Package\Application\*
+
+      - name: Create GitHub release (tag builds only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $zipPath = "Package\kdu_$tag.zip"
+          Compress-Archive -Path Package\Application\* -DestinationPath $zipPath -Force
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag already exists; uploading asset with --clobber."
+            gh release upload $tag $zipPath --clobber
+          } else {
+            Write-Host "Release $tag not found; creating."
+            gh release create $tag $zipPath --title "KDU $tag" --generate-notes
+          }
+          

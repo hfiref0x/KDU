@@ -6,7 +6,7 @@
 *
 *  VERSION:     1.51
 *
-*  DATE:        21 Nov 2026
+*  DATE:        17 Dec 2026
 *
 *  Program global support routines.
 *
@@ -1139,7 +1139,7 @@ NTSTATUS supOpenDriver(
     _Out_ PHANDLE DeviceHandle
 )
 {
-    NTSTATUS status = STATUS_UNSUCCESSFUL; 
+    NTSTATUS status = STATUS_UNSUCCESSFUL;
 
     // assume failure
     if (DeviceHandle)
@@ -1166,7 +1166,7 @@ NTSTATUS supOpenDriver(
             DeviceHandle);
 
         if (status == STATUS_OBJECT_NAME_NOT_FOUND ||
-            status == STATUS_NO_SUCH_DEVICE) 
+            status == STATUS_NO_SUCH_DEVICE)
         {
 
             //
@@ -1290,44 +1290,171 @@ ULONG_PTR supGetProcAddress(
 * Resolve import (ntoskrnl only).
 *
 */
-VOID supResolveKernelImport(
+BOOL supResolveKernelImport(
     _In_ ULONG_PTR Image,
     _In_ ULONG_PTR KernelImage,
     _In_ ULONG_PTR KernelBase
 )
 {
-    PIMAGE_OPTIONAL_HEADER      popth;
-    ULONG_PTR                   ITableVA, * nextthunk;
-    PIMAGE_IMPORT_DESCRIPTOR    ITable;
-    PIMAGE_THUNK_DATA           pthunk;
-    PIMAGE_IMPORT_BY_NAME       pname;
-    ULONG                       i;
+    ULONG  i, j, cDescriptors;
+    ULONG_PTR ITableVA, * nextthunk;
+    PIMAGE_NT_HEADERS ntHeaders;
+    PIMAGE_OPTIONAL_HEADER popth;
+    PIMAGE_IMPORT_DESCRIPTOR ITable;
+    PIMAGE_THUNK_DATA pthunk;
+    PIMAGE_IMPORT_BY_NAME pname;
 
-    popth = &RtlImageNtHeader((PVOID)Image)->OptionalHeader;
+    ntHeaders = RtlImageNtHeader((PVOID)Image);
+    if (ntHeaders == NULL)
+        return FALSE;
+
+    popth = &ntHeaders->OptionalHeader;
 
     if (popth->NumberOfRvaAndSizes <= IMAGE_DIRECTORY_ENTRY_IMPORT)
-        return;
+        return TRUE;
 
     ITableVA = popth->DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress;
     if (ITableVA == 0)
-        return;
+        return TRUE;
 
     ITable = (PIMAGE_IMPORT_DESCRIPTOR)(Image + ITableVA);
+    cDescriptors = popth->DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].Size / sizeof(IMAGE_IMPORT_DESCRIPTOR);
 
-    if (ITable->OriginalFirstThunk == 0)
-        pthunk = (PIMAGE_THUNK_DATA)(Image + ITable->FirstThunk);
-    else
-        pthunk = (PIMAGE_THUNK_DATA)(Image + ITable->OriginalFirstThunk);
+    for (i = 0; i < cDescriptors; i++, ITable++) {
 
-    for (i = 0; pthunk->u1.Function != 0; i++, pthunk++) {
-        nextthunk = (PULONG_PTR)(Image + ITable->FirstThunk);
-        if ((pthunk->u1.Ordinal & IMAGE_ORDINAL_FLAG) == 0) {
-            pname = (PIMAGE_IMPORT_BY_NAME)((PCHAR)Image + pthunk->u1.AddressOfData);
-            nextthunk[i] = supGetProcAddress(KernelBase, KernelImage, pname->Name);
-        }
+        if ((ITable->Name == 0) && (ITable->FirstThunk == 0))
+            break;
+
+        if (ITable->OriginalFirstThunk == 0)
+            pthunk = (PIMAGE_THUNK_DATA)(Image + ITable->FirstThunk);
         else
-            nextthunk[i] = supGetProcAddress(KernelBase, KernelImage, (LPCSTR)(pthunk->u1.Ordinal & 0xffff));
+            pthunk = (PIMAGE_THUNK_DATA)(Image + ITable->OriginalFirstThunk);
+
+        nextthunk = (PULONG_PTR)(Image + ITable->FirstThunk);
+
+        for (j = 0; pthunk[j].u1.Function != 0; j++) {
+
+            if ((pthunk[j].u1.Ordinal & IMAGE_ORDINAL_FLAG) == 0) {
+
+                pname = (PIMAGE_IMPORT_BY_NAME)((PCHAR)Image + pthunk[j].u1.AddressOfData);
+                nextthunk[j] = supGetProcAddress(KernelBase, KernelImage, pname->Name);
+
+                if (nextthunk[j] == 0) {
+                    supPrintfEvent(kduEventError,
+                        "[!] Import %s not exported by ntoskrnl.exe, load aborted\r\n", (LPCSTR)pname->Name);
+                    return FALSE;
+                }
+            }
+            else {
+                supPrintfEvent(kduEventError,
+                    "[!] Import by ordinal is not supported by the kernel import resolver, load aborted\r\n");
+                return FALSE;
+            }
+        }
     }
+
+    return TRUE;
+}
+
+/*
+* supValidateImageLayout
+*
+* Purpose:
+*
+* Validate the payload PE before it is mapped into the shellcode buffer.
+*
+* Returns FALSE when the image is not a valid x64 PE32+ image with a safe section table,
+* TRUE otherwise and SizeOfImage as output parameter.
+*
+*/
+BOOL supValidateImageLayout(
+    _In_ PBYTE RawFile,
+    _In_ ULONG DataSize,
+    _Out_ PULONG SizeOfImage
+)
+{
+    LONG e_lfanew;
+    ULONG isz, i, secTableOff, secTableSize;
+    PIMAGE_NT_HEADERS FileHeader;
+    PIMAGE_SECTION_HEADER pSection;
+
+    if (SizeOfImage)
+        *SizeOfImage = 0;
+
+    if (DataSize < 0x40 || RawFile[0] != 'M' || RawFile[1] != 'Z') {
+        supPrintfEvent(kduEventError,
+            "[!] Input driver file is not a valid PE image\r\n");
+        return FALSE;
+    }
+
+    e_lfanew = *(PLONG)&RawFile[0x3c];
+    if (e_lfanew < 0 || (ULONG)e_lfanew >= DataSize ||
+        (ULONG)e_lfanew + sizeof(DWORD) + sizeof(IMAGE_FILE_HEADER) > DataSize)
+    {
+        supPrintfEvent(kduEventError,
+            "[!] Input driver file is not a valid PE image\r\n");
+        return FALSE;
+    }
+
+    FileHeader = RtlImageNtHeader((PVOID)RawFile);
+    if (FileHeader == NULL) {
+        supPrintfEvent(kduEventError,
+            "[!] Input driver file is not a valid PE image\r\n");
+        return FALSE;
+    }
+
+    if (FileHeader->FileHeader.Machine != IMAGE_FILE_MACHINE_AMD64 ||
+        FileHeader->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR64_MAGIC)
+    {
+        supPrintfEvent(kduEventError,
+            "[!] Input driver is not an x64 PE32+ image\r\n");
+        return FALSE;
+    }
+
+    isz = FileHeader->OptionalHeader.SizeOfImage;
+
+    if (isz == 0 || isz > 0x8000000) {
+        supPrintfEvent(kduEventError,
+            "[!] Input driver SizeOfImage is out of bounds\r\n");
+        return FALSE;
+    }
+
+    secTableOff = (ULONG)((PBYTE)IMAGE_FIRST_SECTION(FileHeader) - RawFile);
+    secTableSize = (ULONG)FileHeader->FileHeader.NumberOfSections * sizeof(IMAGE_SECTION_HEADER);
+
+    if (FileHeader->FileHeader.NumberOfSections > 96 ||
+        secTableOff + secTableSize > DataSize ||
+        FileHeader->OptionalHeader.SizeOfHeaders > DataSize ||
+        FileHeader->OptionalHeader.SizeOfHeaders > isz)
+    {
+        supPrintfEvent(kduEventError,
+            "[!] Malformed section table in input driver file\r\n");
+        return FALSE;
+    }
+
+    pSection = IMAGE_FIRST_SECTION(FileHeader);
+    for (i = 0; i < FileHeader->FileHeader.NumberOfSections; i++) {
+
+        if (pSection[i].SizeOfRawData == 0)
+            continue;
+
+        if (pSection[i].PointerToRawData >= DataSize ||
+            pSection[i].SizeOfRawData > DataSize ||
+            pSection[i].SizeOfRawData > DataSize - pSection[i].PointerToRawData ||
+            pSection[i].VirtualAddress >= isz ||
+            pSection[i].SizeOfRawData > isz ||
+            pSection[i].VirtualAddress + pSection[i].SizeOfRawData > isz)
+        {
+            supPrintfEvent(kduEventError,
+                "[!] Malformed section table in input driver file\r\n");
+            return FALSE;
+        }
+    }
+
+    if (SizeOfImage)
+        *SizeOfImage = isz;
+
+    return TRUE;
 }
 
 /*
@@ -1469,13 +1596,6 @@ BOOLEAN supQuerySecureBootState(
     BOOLEAN bResult = FALSE;
     BOOLEAN bSecureBoot = FALSE;
 
-    if (pbSecureBoot == NULL) {
-        SetLastError(ERROR_INVALID_PARAMETER);
-        return FALSE;
-    }
-
-    *pbSecureBoot = FALSE;
-
     if (NT_SUCCESS(supEnablePrivilege(SE_SYSTEM_ENVIRONMENT_PRIVILEGE, TRUE))) {
 
         bSecureBoot = FALSE;
@@ -1488,11 +1608,10 @@ BOOLEAN supQuerySecureBootState(
 
         supEnablePrivilege(SE_SYSTEM_ENVIRONMENT_PRIVILEGE, FALSE);
 
-        if (pbSecureBoot) {
-            *pbSecureBoot = bSecureBoot;
-        }
         bResult = TRUE;
     }
+
+    *pbSecureBoot = bSecureBoot;
     return bResult;
 }
 
@@ -1538,7 +1657,7 @@ NTSTATUS supGetFirmwareType(
 *
 */
 PBYTE supReadFileToBuffer(
-    _In_ LPWSTR lpFileName,
+    _In_ LPCWSTR lpFileName,
     _Inout_opt_ LPDWORD lpBufferSize
 )
 {
@@ -1593,6 +1712,11 @@ PBYTE supReadFileToBuffer(
 
         if (!NT_SUCCESS(status))
             break;
+
+        if (fi.EndOfFile.HighPart != 0) {
+            SetLastError(ERROR_INVALID_PARAMETER);
+            break;
+        }
 
         sz = (SIZE_T)fi.EndOfFile.LowPart;
 
@@ -1655,7 +1779,7 @@ ULONG_PTR supGetRootTableFromLowStub1M(
 
     __try {
 
-        while (offset < 0x100000) {
+        while (offset + PAGE_SIZE < 0x100000) {
 
             offset += 0x1000;
 
@@ -1689,8 +1813,8 @@ ULONG_PTR supGetRootTableFromLowStub1M(
 *
 */
 NTSTATUS supCreateSystemAdminAccessSD(
-    _Out_ PSECURITY_DESCRIPTOR * SecurityDescriptor,
-    _Out_ PACL * DefaultAcl
+    _Out_ PSECURITY_DESCRIPTOR* SecurityDescriptor,
+    _Out_ PACL* DefaultAcl
 )
 {
     NTSTATUS ntStatus = STATUS_UNSUCCESSFUL;
@@ -1990,36 +2114,67 @@ ULONG supSelectNonPagedPoolTag(
 */
 NTSTATUS supLoadFileForMapping(
     _In_ LPCWSTR PayloadFileName,
-    _Out_ PVOID * LoadBase
+    _Out_ PVOID* LoadBase
 )
 {
-    NTSTATUS ntStatus;
-    ULONG dllCharacteristics = IMAGE_FILE_EXECUTABLE_IMAGE;
+    NTSTATUS ntStatus = STATUS_BAD_DATA;
+    ULONG i, dataSize = 0, isz = 0;
     UNICODE_STRING usFileName;
 
+    PBYTE rawFile = NULL;
     PVOID pvImage = NULL;
     PIMAGE_NT_HEADERS pNtHeaders;
-
-    *LoadBase = NULL;
+    PIMAGE_SECTION_HEADER pSection;
 
     //
     // Map input file as image.
     //
-    RtlInitUnicodeString(&usFileName, PayloadFileName);
-    ntStatus = LdrLoadDll(NULL, &dllCharacteristics, &usFileName, &pvImage);
-    if ((!NT_SUCCESS(ntStatus)) || (pvImage == NULL)) {
-        return ntStatus;
-    }
+    do {
+        RtlInitUnicodeString(&usFileName, PayloadFileName);
+        rawFile = supReadFileToBuffer(PayloadFileName, &dataSize);
+        if (rawFile == NULL || dataSize == 0) {
+            break;
+        }
 
-    pNtHeaders = RtlImageNtHeader(pvImage);
-    if (pNtHeaders == NULL) {
-        LdrUnloadDll(pvImage);
-        return STATUS_INVALID_IMAGE_FORMAT;
-    }
+        if (!supValidateImageLayout(rawFile, dataSize, &isz)) {
+            break;
+        }
+
+        pNtHeaders = RtlImageNtHeader(rawFile);
+        if (pNtHeaders == NULL) {
+            ntStatus = STATUS_INVALID_IMAGE_FORMAT;
+            break;
+        }
+
+        pvImage = supHeapAlloc(isz + PAGE_SIZE);
+        if (pvImage == NULL) {
+            break;
+        }
+
+        RtlCopyMemory(pvImage, rawFile, pNtHeaders->OptionalHeader.SizeOfHeaders);
+        pSection = IMAGE_FIRST_SECTION(pNtHeaders);
+        for (i = 0; i < pNtHeaders->FileHeader.NumberOfSections; i++) {
+
+            if (pSection[i].SizeOfRawData == 0)
+                continue;
+
+            RtlCopyMemory(RtlOffsetToPointer(pvImage, pSection[i].VirtualAddress),
+                rawFile + pSection[i].PointerToRawData,
+                pSection[i].SizeOfRawData);
+        }
+
+        ntStatus = STATUS_SUCCESS;
+
+    } while (FALSE);
+
+    //
+    // Always cleanup.
+    //
+    if (rawFile)
+        supHeapFree(rawFile);
 
     *LoadBase = pvImage;
-
-    return STATUS_SUCCESS;
+    return ntStatus;
 }
 
 /*
@@ -2209,7 +2364,8 @@ VOID supGenerateSharedObjectName(
         MAKEWORD(KDU_VERSION_BUILD, KDU_VERSION_REVISION),
         MAKEWORD(KDU_VERSION_MINOR, KDU_VERSION_MAJOR));
 
-    value.HighPart = MAKELONG(ntHeaders->OptionalHeader.CheckSum, ObjectId);
+    value.HighPart = MAKELONG((ntHeaders != NULL) ? ntHeaders->OptionalHeader.CheckSum : 0,
+        ObjectId);
 
     supxCreatePseudoRandomStringFromU64(value.QuadPart, lpBuffer);
 }
@@ -2897,8 +3053,8 @@ PVOID supGetEntryPointForMappedFile(
     _In_ PVOID ImageBase
 )
 {
-    PIMAGE_DOS_HEADER		 dosHeader = (PIMAGE_DOS_HEADER)ImageBase;
-    PIMAGE_FILE_HEADER		 fileHeader = (PIMAGE_FILE_HEADER)((PBYTE)dosHeader + sizeof(DWORD) + dosHeader->e_lfanew);
+    PIMAGE_DOS_HEADER        dosHeader = (PIMAGE_DOS_HEADER)ImageBase;
+    PIMAGE_FILE_HEADER       fileHeader = (PIMAGE_FILE_HEADER)((PBYTE)dosHeader + sizeof(DWORD) + dosHeader->e_lfanew);
     PIMAGE_OPTIONAL_HEADER32 oh32 = (PIMAGE_OPTIONAL_HEADER32)((PBYTE)fileHeader + sizeof(IMAGE_FILE_HEADER));
     PIMAGE_OPTIONAL_HEADER64 oh64 = (PIMAGE_OPTIONAL_HEADER64)((PBYTE)fileHeader + sizeof(IMAGE_FILE_HEADER));
 
@@ -2939,7 +3095,7 @@ NTSTATUS supInjectPayload(
     PIMAGE_FILE_HEADER          fileHeader;
     PIMAGE_OPTIONAL_HEADER      optHeader;
 
-    LPVOID                      pvImageBase = NULL, pvLocalBase;
+    LPVOID                      pvImageBase = NULL, pvLocalBase = NULL;
     SIZE_T                      viewSize, readBytes = 0;
     LARGE_INTEGER               secMaxSize;
 
@@ -3021,7 +3177,6 @@ NTSTATUS supInjectPayload(
         }
 
         viewSize = optHeader->SizeOfImage;
-        pvLocalBase = NULL;
 
         ntStatus = NtMapViewOfSection(sectionHandle,
             NtCurrentProcess(),
@@ -3083,9 +3238,13 @@ NTSTATUS supInjectPayload(
 
     if (!NT_SUCCESS(ntStatus)) {
 
-        if (processInfo.hProcess != NULL)
-            CloseHandle(processInfo.hProcess);
+        if (pvLocalBase != NULL)
+            NtUnmapViewOfSection(NtCurrentProcess(), pvLocalBase);
 
+        if (processInfo.hProcess != NULL) {
+            NtTerminateProcess(processInfo.hProcess, STATUS_SUCCESS);
+            CloseHandle(processInfo.hProcess);
+        }
     }
 
     if (sectionHandle != NULL)
@@ -3168,7 +3327,7 @@ NTSTATUS supFilterDeviceIoControl(
 * Purpose:
 *
 * Read physical memory layout from registry.
-* 
+*
 * Use supHeapFree to release allocated memory.
 *
 */
@@ -3266,7 +3425,7 @@ BOOL supEnumeratePhysicalMemory(
                 queryAddress = pPartialDesc->u.Memory.Start.QuadPart;
                 endAddress = queryAddress + length;
 
-                supPrintfEvent(kduEventInformation, 
+                supPrintfEvent(kduEventInformation,
                     "[+] Enumerating memory address range 0x%llX -> 0x%llX\r\n", queryAddress, endAddress);
 
                 do {
@@ -3439,10 +3598,10 @@ ULONG_PTR supResolveMiPteBaseAddress(
 
     do {
 
-        StringCchPrintf(szNtos, RTL_NUMBER_OF(szNtos), 
+        StringCchPrintf(szNtos, RTL_NUMBER_OF(szNtos),
             TEXT("%ws\\system32\\%ws"),
             USER_SHARED_DATA->NtSystemRoot,
-            NTOSKRNL_EXE);       
+            NTOSKRNL_EXE);
 
         if (ntosBase == NULL) {
             ntosBase = LoadLibraryEx(szNtos, NULL, DONT_RESOLVE_DLL_REFERENCES);
@@ -3489,7 +3648,10 @@ ULONG_PTR supResolveMiPteBaseAddress(
 
     } while (FALSE);
 
-    if (bFree) FreeLibrary((HMODULE)ntosBase);
+    if (bFree) {
+        symUnloadImageSymbols(ntosBase);
+        FreeLibrary((HMODULE)ntosBase);
+    }
 
     return pteBaseAddress;
 }
@@ -3962,11 +4124,14 @@ BOOL supBuildSuperfetchMemoryMap(
         else {
             pageCount = ((PPF_MEMORY_RANGE_INFO_V1)rangeBuffer)->Ranges[i].PageCount;
         }
+
+        if (pageCount > MAXULONG_PTR - totalPages)
+            break;
+
         totalPages += pageCount;
     }
 
     if ((totalPages == 0) ||
-        (totalPages > MAXULONG_PTR - pageCount) ||
         (totalPages > (MAXSIZE_T / sizeof(SUPERFETCH_TRANSLATION_ENTRY))))
     {
         supHeapFree(rangeBuffer);
@@ -3995,8 +4160,8 @@ BOOL supBuildSuperfetchMemoryMap(
             pageCount = ((PPF_MEMORY_RANGE_INFO_V1)rangeBuffer)->Ranges[i].PageCount;
         }
 
-        if (pageCount > (MAXSIZE_T - 
-            FIELD_OFFSET(PF_PFN_PRIO_REQUEST, PageData)) / sizeof(MMPFN_IDENTITY)) 
+        if (pageCount > (MAXSIZE_T -
+            FIELD_OFFSET(PF_PFN_PRIO_REQUEST, PageData)) / sizeof(MMPFN_IDENTITY))
         {
             failedRanges++;
             continue;
@@ -4365,7 +4530,7 @@ BOOL supIsLA57Enabled()
 
     // max supported leaf
     __cpuid(cpuInfo, 0);
-    if (cpuInfo[0] < 7) 
+    if (cpuInfo[0] < 7)
         return FALSE;
 
     __cpuidex(cpuInfo, 7, 0);

@@ -334,6 +334,7 @@
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\Shared\kduipc.h" />
     <ClInclude Include="..\Shared\minirtl\minirtl.h" />
     <ClInclude Include="..\Shared\minirtl\rtltypes.h" />
     <ClInclude Include="..\Shared\ntos\ntos.h" />

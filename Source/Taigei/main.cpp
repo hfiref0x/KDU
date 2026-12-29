@@ -1,12 +1,12 @@
 /*******************************************************************************
 *
-*  (C) COPYRIGHT AUTHORS, 2020 - 2023
+*  (C) COPYRIGHT AUTHORS, 2020 - 2026
 *
 *  TITLE:       MAIN.CPP
 *
-*  VERSION:     1.21
+*  VERSION:     1.51
 *
-*  DATE:        10 June 2023
+*  DATE:        14 Dec 2026
 *
 *  Taigei helper dll (part of KDU project).
 *
@@ -168,7 +168,10 @@ PVOID LoadExecutableRaw()
     }
 
     LARGE_INTEGER fs;
-    GetFileSizeEx(hFile, &fs);
+    if (!GetFileSizeEx(hFile, &fs) || fs.QuadPart <= 0) {
+        CloseHandle(hFile);
+        return NULL;    
+    }
 
     PVOID lpBuffer = (PVOID)LocalAlloc(LPTR, (SIZE_T)fs.LowPart);
     if (lpBuffer == NULL) {

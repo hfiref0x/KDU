@@ -4,9 +4,9 @@
 *
 *  TITLE:       MAIN.CPP
 *
-*  VERSION:     1.50
+*  VERSION:     1.51
 *
-*  DATE:        22 Sep 2026
+*  DATE:        20 Dec 2026
 *
 *  Hamakaze main logic and entrypoint.
 *
@@ -32,6 +32,7 @@ BOOL g_UseLA57 = FALSE;
 #define CMD_PM          L"-pm"
 #define CMD_PM1         L"-pm1"
 #define CMD_PM2         L"-pm2"
+#define CMD_PMV         L"-pmv"
 #define CMD_PHO         L"-pho"
 #define CMD_PHT         L"-pht"
 #define CMD_PHC         L"-phc"
@@ -62,10 +63,11 @@ BOOL g_UseLA57 = FALSE;
                      "kdu -pm pid         - Overwrites Process MitigationsFlags1 and 2 with 0x0 for given pid\r\n"\
                      "kdu -pm1 pid        - Overwrites Process MitigationsFlags1 with 0x0 for given pid\r\n"\
                      "kdu -pm2 pid        - Overwrites Process MitigationsFlags2 with 0x0 for given pid\r\n"\
+                     "kdu -pmv value      - Optional, custom hexadecimal value to write into process mitigation flags, only with -pm/-pm1/-pm2\r\n"\
                      "kdu -pho pid        - Open a Process Handle to the given pid, patches the handle to full access in case of stripping, sets inherit to true and starts a child process, powershell default\r\n"\
                      "kdu -pht            - Also open all threads in the given pid, patches the handles to with full access, only with pho\r\n"\
                      "kdu -phc cmdline    - The command line of the new child process that inherits the full access process handle, only with pho\r\n"\
-                     "kdu -phe ppllevel   - The ppl level of the new child process, (none) 0-6 (max), only with pho\r\n"\
+                     "kdu -phe ppllevel   - The ppl level of the new child process, (none) 0-8 (max), only with pho\r\n"\
                      "kdu -dse value      - Write user defined value to the system DSE state flags\r\n"\
                      "kdu -map filename   - Map driver to the kernel and execute it entry point, this command have dependencies listed below\r\n"\
                      "-scv version        - Optional, select shellcode version, default 1\r\n"\
@@ -73,6 +75,30 @@ BOOL g_UseLA57 = FALSE;
                      "-drvr name          - Optional, driver registry key name (only valid for shellcode version 3)\r\n"
 
 #define T_PRNTDEFAULT   "%s\r\n"
+
+
+/*
+* KDUValidateProcessId
+*
+* Purpose:
+*
+* Validate user supplied process id input.
+*
+*/
+BOOL KDUValidateProcessId(
+    _In_ ULONG_PTR ProcessId)
+{
+    if (ProcessId == 0 || ProcessId > ULONG_MAX) {
+
+        supPrintfEvent(kduEventError,
+            "[!] Invalid process id specified\r\n");
+
+        return FALSE;
+
+    }
+
+    return TRUE;
+}
 
 /*
 * KDUProcessDmpSwitch
@@ -139,11 +165,90 @@ INT KDUProcessPSEObjectSwitch(
 }
 
 /*
+* KDUQueryCustomMitigationValue
+*
+* Purpose:
+*
+* Query user supplied custom mitigation flags value from -pmv switch.
+* Input is hexadecimal string, 0x prefix is optional.
+*
+* Return values:
+*
+* TRUE - custom value supplied and parsed, stored in MitigationValue;
+* FALSE - switch not present (PS_NO_MITIGATIONS stored as default) or
+*         user input is invalid (error message displayed).
+*
+*/
+BOOL KDUQueryCustomMitigationValue(
+    _Out_ ULONG* MitigationValue)
+{
+    WCHAR szValue[MAX_PATH];
+    LPCWSTR stringParam;
+    ULONG value = 0;
+    ULONG i, length;
+    INT digit;
+
+    *MitigationValue = PS_NO_MITIGATIONS;
+
+    RtlSecureZeroMemory(szValue, sizeof(szValue));
+
+    if (!supGetCommandLineOption(CMD_PMV,
+        TRUE,
+        szValue,
+        RTL_NUMBER_OF(szValue),
+        NULL))
+    {
+        return FALSE;
+    }
+
+    stringParam = szValue;
+
+    //
+    // Optional 0x prefix.
+    //
+    if (stringParam[0] == L'0' && (stringParam[1] == L'x' || stringParam[1] == L'X'))
+        stringParam += 2;
+
+    length = (ULONG)_strlen(stringParam);
+
+    if (length == 0 || length > 8) {
+
+        supPrintfEvent(kduEventError,
+            "[!] Invalid mitigation flags value, use hexadecimal value up to 8 digits, e.g. 0x00000020\r\n");
+
+        return FALSE;
+
+    }
+
+    for (i = 0; i < length; i++) {
+
+        digit = ntsupHexDigitToInt((UINT)stringParam[i]);
+
+        if (digit < 0) {
+
+            supPrintfEvent(kduEventError,
+                "[!] Invalid mitigation flags value, use hexadecimal value, e.g. 0x00000020\r\n");
+
+            return FALSE;
+
+        }
+
+        value = (value << 4) | (ULONG)digit;
+
+    }
+
+    printf_s("[+] Custom mitigation flags value: 0x%08lX\r\n", value);
+
+    *MitigationValue = value;
+    return TRUE;
+}
+
+/*
 * KDUProcessPMObjectSwitch
 *
 * Purpose:
 *
-* Handle -pm(1,2) switches.
+* Handle -pm(1,2) switches, mitigation flags value is parametrized through -pmv switch.
 *
 */
 INT KDUProcessPMObjectSwitch(
@@ -151,7 +256,8 @@ INT KDUProcessPMObjectSwitch(
     _In_ ULONG NtBuildNumber,
     _In_ ULONG ProviderId,
     _In_ ULONG_PTR ProcessId,
-	_In_ INT TargetedFlags
+    _In_ INT TargetedFlags,
+    _In_ ULONG PsNewMitigations
 )
 {
     INT retVal = 0;
@@ -164,7 +270,7 @@ INT KDUProcessPMObjectSwitch(
         ActionTypeDKOM);
 
     if (provContext) {
-        retVal = KDUUnmitigateProcess(provContext, ProcessId, PS_NO_MITIGATIONS, TargetedFlags); // TODO: parametrize mitigations
+        retVal = KDUUnmitigateProcess(provContext, ProcessId, PsNewMitigations, TargetedFlags);
         KDUProviderRelease(provContext);
     }
 
@@ -219,7 +325,7 @@ INT KDUProcessPSObjectSwitch(
     _In_ ULONG NtBuildNumber,
     _In_ ULONG ProviderId,
     _In_ ULONG_PTR ProcessId,
-	_In_ PROTECTION_TYPE ProtectionType
+    _In_ PROTECTION_TYPE ProtectionType
 )
 {
     INT retVal = 0;
@@ -233,16 +339,16 @@ INT KDUProcessPSObjectSwitch(
 
     if (provContext) {
 
-        PROTECTION_INFO protInfo = { };
-		protInfo.ProtType = ProtectionType;
+        PROTECTION_INFO protInfo = {};
+        protInfo.ProtType = ProtectionType;
 
-		if (ProtectionType == PPLProtection) {
+        if (ProtectionType == PPLProtection) {
             protInfo.Protection.PsProtection.Signer = PsProtectedSignerNone;
             protInfo.Protection.PsProtection.Type = PsProtectedTypeNone;
-		}
-		else if (ProtectionType == SectionSigningProtection) {
-			protInfo.Protection.SectionSignature.SignatureLevel = CiLevelUnchecked;
-		}
+        }
+        else if (ProtectionType == SectionSigningProtection) {
+            protInfo.Protection.SectionSignature.SignatureLevel = CiLevelUnchecked;
+        }
         retVal = KDUControlProcessProtections(provContext, ProcessId, &protInfo);
         KDUProviderRelease(provContext);
     }
@@ -409,7 +515,7 @@ INT KDUProcessDrvMapSwitch(
             KDUProviderRelease(provContext);
         }
 
-        LdrUnloadDll(pvImage);
+        supHeapFree(pvImage);
     }
 
     return retVal;
@@ -506,7 +612,16 @@ INT KDUProcessCommandLine(
                 retVal = 0;
             }
             else {
-                printf_s("[+] CSV file %S generated\r\n", lpParam1);
+                WCHAR szFullPath[MAX_PATH + 1];
+
+                RtlSecureZeroMemory(szFullPath, sizeof(szFullPath));
+
+                if (GetFullPathName(lpParam1, RTL_NUMBER_OF(szFullPath), szFullPath, NULL) != 0)
+                    printf_s("[+] CSV file %ws generated\r\n", szFullPath);
+                else
+                    printf_s("[+] CSV file %ws generated\r\n", lpParam1);
+
+                retVal = 1;
                 retVal = 1;
             }
 
@@ -650,12 +765,13 @@ INT KDUProcessCommandLine(
                     NULL))
                 {
                     processId = strtou64(szParameter);
-
-                    retVal = KDUProcessPSObjectSwitch(HvciEnabled,
-                        NtBuildNumber,
-                        providerId,
-                        processId,
-                        PROTECTION_TYPE::PPLProtection);
+                    if (KDUValidateProcessId(processId)) {
+                        retVal = KDUProcessPSObjectSwitch(HvciEnabled,
+                            NtBuildNumber,
+                            providerId,
+                            processId,
+                            PPLProtection);
+                    }
                 }
 
                 else if (supGetCommandLineOption(CMD_PSS,
@@ -665,12 +781,13 @@ INT KDUProcessCommandLine(
                     NULL))
                 {
                     processId = strtou64(szParameter);
-
-                    retVal = KDUProcessPSObjectSwitch(HvciEnabled,
-                        NtBuildNumber,
-                        providerId,
-                        processId,
-                        PROTECTION_TYPE::SectionSigningProtection);
+                    if (KDUValidateProcessId(processId)) {
+                        retVal = KDUProcessPSObjectSwitch(HvciEnabled,
+                            NtBuildNumber,
+                            providerId,
+                            processId,
+                            SectionSigningProtection);
+                    }
                 }
 
                 else if (supGetCommandLineOption(CMD_PM,
@@ -680,12 +797,21 @@ INT KDUProcessCommandLine(
                     NULL))
                 {
                     processId = strtou64(szParameter);
+                    if (KDUValidateProcessId(processId)) {
 
-                    retVal = KDUProcessPMObjectSwitch(HvciEnabled,
-                        NtBuildNumber,
-                        providerId,
-                        processId,
-                        PS_MITIGATION_FLAGS1 | PS_MITIGATION_FLAGS2);
+                        ULONG mitigationValue;
+                        if (!KDUQueryCustomMitigationValue(&mitigationValue)) {
+                            retVal = ERROR_INVALID_PARAMETER;
+                            break;
+                        }
+
+                        retVal = KDUProcessPMObjectSwitch(HvciEnabled,
+                            NtBuildNumber,
+                            providerId,
+                            processId,
+                            PS_MITIGATION_FLAGS1 | PS_MITIGATION_FLAGS2,
+                            mitigationValue);
+                    }
                 }
 
                 else if (supGetCommandLineOption(CMD_PM1,
@@ -695,12 +821,21 @@ INT KDUProcessCommandLine(
                     NULL))
                 {
                     processId = strtou64(szParameter);
+                    if (KDUValidateProcessId(processId)) {
 
-                    retVal = KDUProcessPMObjectSwitch(HvciEnabled,
-                        NtBuildNumber,
-                        providerId,
-                        processId,
-                        PS_MITIGATION_FLAGS1);
+                        ULONG mitigationValue;
+                        if (!KDUQueryCustomMitigationValue(&mitigationValue)) {
+                            retVal = ERROR_INVALID_PARAMETER;
+                            break;
+                        }
+
+                        retVal = KDUProcessPMObjectSwitch(HvciEnabled,
+                            NtBuildNumber,
+                            providerId,
+                            processId,
+                            PS_MITIGATION_FLAGS1,
+                            mitigationValue);
+                    }
                 }
 
                 else if (supGetCommandLineOption(CMD_PM2,
@@ -710,12 +845,21 @@ INT KDUProcessCommandLine(
                     NULL))
                 {
                     processId = strtou64(szParameter);
+                    if (KDUValidateProcessId(processId)) {
 
-                    retVal = KDUProcessPMObjectSwitch(HvciEnabled,
-                        NtBuildNumber,
-                        providerId,
-                        processId,
-                        PS_MITIGATION_FLAGS2);
+                        ULONG mitigationValue;
+                        if (!KDUQueryCustomMitigationValue(&mitigationValue)) {
+                            retVal = ERROR_INVALID_PARAMETER;
+                            break;
+                        }
+
+                        retVal = KDUProcessPMObjectSwitch(HvciEnabled,
+                            NtBuildNumber,
+                            providerId,
+                            processId,
+                            PS_MITIGATION_FLAGS2,
+                            mitigationValue);
+                    }
                 }
 
                 else if (supGetCommandLineOption(CMD_PSE,
@@ -751,12 +895,14 @@ INT KDUProcessCommandLine(
                     NULL))
                 {
                     processId = strtou64(szParameter);
+                    if (!KDUValidateProcessId(processId))
+                        break;
 
                     WCHAR szCmdLine[MAX_PATH] = { 0 };
                     _strcpy(szCmdLine, POWERSHELL_EXE); // default command line
 
                     ULONG_PTR pplSigner = 0;
-					BOOL openThreads = FALSE;
+                    BOOL openThreads = FALSE;
 
                     if (supGetCommandLineOption(CMD_PHT,
                         FALSE,
@@ -783,10 +929,11 @@ INT KDUProcessCommandLine(
                         NULL))
                     {
                         pplSigner = strtou64(szParameter);
-                        if (pplSigner > PS_PROTECTED_SIGNER::PsProtectedSignerMax) {
+                        if (pplSigner > PsProtectedSignerApp) {
                             supPrintfEvent(kduEventError,
                                 "[!] Unsupported PPL signer level for Open Process Handle\r\n");
-                            return 1;
+                            retVal = ERROR_INVALID_PARAMETER;
+                            break;
                         }
                     }
 
@@ -806,11 +953,12 @@ INT KDUProcessCommandLine(
                     NULL))
                 {
                     processId = strtou64(szParameter);
-
-                    retVal = KDUProcessDmpSwitch(HvciEnabled,
-                        NtBuildNumber,
-                        providerId,
-                        (HANDLE)processId);
+                    if (KDUValidateProcessId(processId)) {
+                        retVal = KDUProcessDmpSwitch(HvciEnabled,
+                            NtBuildNumber,
+                            providerId,
+                            (HANDLE)processId);
+                    }
                 }
 
                 else {
@@ -904,7 +1052,7 @@ int KDUMain()
 
         SYSTEM_CODEINTEGRITY_INFORMATION ciPolicy;
         ULONG dummy = 0;
-        BOOL hvciActive = FALSE; 
+        BOOL hvciActive = FALSE;
 
         ciPolicy.Length = sizeof(ciPolicy);
         ciPolicy.CodeIntegrityOptions = 0;
@@ -967,7 +1115,7 @@ VOID KDUIntroBanner()
         KDU_VERSION_BUILD,
         KDU_COPYRIGHT_YEAR,
         __TIMESTAMP__,
-        ntHeaders->OptionalHeader.CheckSum);
+        (ntHeaders != NULL) ? ntHeaders->OptionalHeader.CheckSum : 0);
 }
 
 /*
@@ -1002,9 +1150,18 @@ UINT KDUCheckAnotherInstance()
     NTSTATUS status = NtCreateMutant(&mutantHandle, MUTANT_ALL_ACCESS, &obja, FALSE);
 
     if (status == STATUS_OBJECT_NAME_COLLISION) {
+        //
+        // Mutant already exists, another KDU instance is running.
+        //
         return ERROR_ALREADY_EXISTS;
     }
 
+    //
+    // Deliberately keep mutantHandle open without closing it.
+    // The mutant must stay alive for the whole process lifetime,
+    // otherwise subsequent instances won't detect this one.
+    // The operating system releases the mutant at process exit.
+    //
     return 0;
 }
 

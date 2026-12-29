@@ -3,5 +3,6 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LocalDebuggerCommandArguments>c:\makeexe\kdu\kdu.exe</LocalDebuggerCommandArguments>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+    <LocalDebuggerCommandArgumentsHistory>c:\makeexe\kdu\kdu.exe|</LocalDebuggerCommandArgumentsHistory>
   </PropertyGroup>
 </Project>

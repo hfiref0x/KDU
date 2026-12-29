@@ -75,6 +75,7 @@ Note: Provider with Id 0 is assumed as default if no -prv command is specified.
 | 65     | Adlice        | RootLaser    | Adlice Protect | 3.4.1.0 and below           |   
 | 66     | Kontron AG        | KtAPI    | Undefined | Undefined           |   
 | 67     | HP        | hpwks    | HP Workstation Tools Driver | 1.5.0.0 and below           |   
+| 68     | Oracle    | VBoxDrv  | Oracle VM VirtualBox | 3.1.6 and below           |  
 
 MSFT blacklist types:
 * Cert - by certificate used to sign the driver which makes it possible to ban huge number of files at one time.
@@ -154,6 +155,7 @@ MSFT blacklist types:
 |65        |167       |RootLaser              |RootLaser                             |Adlice RootLaser                                      |                              |Microsoft Windows Hardware Compatibility Publisher|None        |7601      |ANY       |0x00000202|0x00000007   |43192    |2E70E73B9A700336EEA20E92B916817E00F053D1|6A90728AFB865D1E791C00690E7C5B3B5EF92975|10B3D478043639D6CCCE5A4623900B961AC4F299|8C0FFDABD2BAB44CB59BD50A2509F267CD744800457B9EE5E24AE0923A0DAF02|
 |66        |168       |ktapi                  |ktapi                                 |Kontron AG                                            |                              |Kontron AG                                        |MapMem      |7601      |ANY       |0x00004100|0x00000007   |14728    |8B5CF43FBA2C2226E6146EE065490DAD17ACC820|DA72619DB2843AA91E5BA8B3467386E194F93C18|E7347EF98A98B39801C46001584CDE147DC1A142|BABFFB978EB6D993E1F6856844BB241B04F5666E7A5E6BCC91648CCC29901863|
 |67        |169       |hpwks                  |HP_WKS_SWTOOLS_DRIVER                 |HP SW TOOLS DRIVER                                    |                              |Microsoft Windows Hardware Compatibility Publisher|None        |7601      |ANY       |0x00004102|0x00000007   |19128    |528C24F0B3424598843937C10F97EE37DBB07109|EAA3F5E371F710B9823E297EAFCBD95EE6254433|3B449115B57DED92C0F0E54BE7B0C58A88D2D95A|46415446468ABF48D1D9B9A7DFA5783486A2AF79AC24F23CECF4F60D97807A39|
+|68        |170       |VBoxDrv                |VBoxDrv                               |Oracle VirtualBox VBoxDrv driver                      |                              |Sun Microsystems, Inc.                            |None        |7601      |ANY       |0x00000040|0x00000008   |193808   |D62332892458638E8CA37E4B3D6C28F7B21F42C3|EA7CD3C94938C59CD2381DB8BD7A2A19DF175268|7696E4295AF5BBF8C8F71589B6E544764C7A120C|117A4A24333E6E403AD308478EE319CB254D9C95BF760EC4004E19D1A70AA74E|
 
 ## Notes
 

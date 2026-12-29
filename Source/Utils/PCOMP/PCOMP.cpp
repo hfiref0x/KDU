@@ -1,12 +1,12 @@
 /*******************************************************************************
 *
-*  (C) COPYRIGHT AUTHORS, 2020 - 2025
+*  (C) COPYRIGHT AUTHORS, 2020 - 2026
 *
 *  TITLE:       MAIN.CPP
 *
-*  VERSION:     1.10
+*  VERSION:     1.11
 *
-*  DATE:        15 Dec 2025
+*  DATE:        15 Dec 2026
 *
 *  PCOMP - KDU's Provider Compressor/Decompressor.
 *
@@ -83,8 +83,9 @@ BOOL supWriteBufferToFile(
     _In_ DWORD BufferSize
 )
 {
+    BOOL bWrite;
+    DWORD bytesIO = 0;
     HANDLE hFile;
-    DWORD bytesIO;
 
     hFile = CreateFileW(lpFileName,
         GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
@@ -93,10 +94,10 @@ BOOL supWriteBufferToFile(
         return FALSE;
     }
 
-    WriteFile(hFile, Buffer, BufferSize, &bytesIO, NULL);
+    bWrite = WriteFile(hFile, Buffer, BufferSize, &bytesIO, NULL);
     CloseHandle(hFile);
 
-    return (bytesIO == BufferSize);
+    return (bWrite && bytesIO == BufferSize);
 }
 
 /*
@@ -230,7 +231,7 @@ VOID KDUCompressResource(
         printf_s("[+] %lu bytes read\r\n", fileSize);
 
         PWSTR newFileName;
-        SIZE_T sz = _strlen(lpFileName) + (2 * MAX_PATH);
+        SIZE_T sz = (_strlen(lpFileName) + (2 * MAX_PATH)) * sizeof(WCHAR);
 
         newFileName = (PWSTR)supHeapAlloc(sz);
         if (newFileName == NULL) {
@@ -415,7 +416,7 @@ VOID KDUDecompressFile(
         return;
     }
 
-    sz = _strlen(lpFileName) + (2 * MAX_PATH);
+    sz = (_strlen(lpFileName) + (2 * MAX_PATH)) * sizeof(WCHAR);
 
     newFileName = (PWSTR)supHeapAlloc(sz);
     if (newFileName == NULL) {

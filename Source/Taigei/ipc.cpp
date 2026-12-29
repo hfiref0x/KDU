@@ -19,9 +19,6 @@
 
 #include "global.h"
 
-#define IPC_GET_HANDLE 0x1337
-#define IPC_MAX_RETRY_COUNT 150
-
 NTSTATUS IpcConnectToPort(
     _In_ LPCWSTR PortName,
     _Out_ PHANDLE PortHandle

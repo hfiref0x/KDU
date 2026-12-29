@@ -1,3 +1,18 @@
+v1.5.1 (Dec 21, 2026)
+Added support for Windows 11 26H2 offsets where applicable
+Added the VirtualBox driver as provider 68 (backported from TDL 2.0.0) and enabled DKOM for it
+New command: -pmv, to be used with the -pm, -pm1, and -pm2 commands
+New command: -pss to disable the DLL signature level for a given PID
+Updated SiPolicyCheck: added CSV input to SiPolicyChecker to parse provider CSV files alongside XML
+Updated DBPACK tool: small fixes
+Improved driver mapping reliability and reworked results display
+Backported raw image mapping from TDL 2.0.0
+Fixed provider 65 dispatch RVA calculation
+Fixed provider 67 clobbering bug
+Fixed process and thread handle management for all Ps*-related commands
+Multiple fixes and refactoring
+Updated RTLs
+
 v1.5.0 (Sep 29, 2026)
 Added Adlice RootLaser driver as provider 65
 Added Kontron AG ktapi driver (MAPMEM based) as provider 66
