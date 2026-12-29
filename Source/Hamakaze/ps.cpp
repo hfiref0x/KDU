@@ -1249,7 +1249,7 @@ BOOL KDUSetAccessRights(
     if (status == STATUS_SUCCESS) {
         POBJECT_BASIC_INFORMATION pBasicInfo = (POBJECT_BASIC_INFORMATION)buf;
         if ((pBasicInfo->GrantedAccess & accessMask) == accessMask) {
-            printf_s("[+] Ok: The handle %p already has the required rights 0x%lX to the target process.\r\n", hHandle, accessMask);
+            printf_s("[+] Ok: The handle %p already has the required rights 0x%lX to the target process.\r\n", hHandle, pBasicInfo->GrantedAccess);
             return TRUE;
         }
         else {
