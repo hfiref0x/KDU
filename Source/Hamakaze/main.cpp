@@ -174,9 +174,9 @@ INT KDUProcessPSEObjectSwitch(
 *
 * Return values:
 *
-* TRUE - custom value supplied and parsed, stored in MitigationValue;
-* FALSE - switch not present (PS_NO_MITIGATIONS stored as default) or
-*         user input is invalid (error message displayed).
+* TRUE - custom value supplied and parsed, stored in MitigationValue, 
+*        or no value specified (PS_NO_MITIGATIONS stored as default);
+* FALSE - switch not present (PS_NO_MITIGATIONS stored as default).
 *
 */
 BOOL KDUQueryCustomMitigationValue(
@@ -198,7 +198,7 @@ BOOL KDUQueryCustomMitigationValue(
         RTL_NUMBER_OF(szValue),
         NULL))
     {
-        return FALSE;
+        return TRUE;
     }
 
     stringParam = szValue;
