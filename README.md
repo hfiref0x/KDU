@@ -24,7 +24,9 @@ It features:
 ###### KDU -listcsv
 ###### KDU -diag
 ###### KDU -prv ProviderID
-###### KDU -ps ProcessID
+###### KDU -pm  ProcessID
+###### KDU -pss ProcessID
+###### KDU -ps  ProcessID
 ###### KDU -pse Commandline
 ###### KDU -psw Commandline
 ###### KDU -pho ProcessID
@@ -35,7 +37,9 @@ It features:
 * -listcsv [file] - list available providers in CSV format, optionally write to file;
 * -diag - run system diagnostics for troubleshooting;
 * -prv  - optional, select vulnerable driver provider;
-* -ps   - modify process object of given ProcessID, downgrading any protections;
+* -pm   - modify process object of given ProcessID, downgrading/adapting any process mitigations;
+* -pss  - modify process object of given ProcessID, downgrading any section signer (dll) protections;
+* -ps   - modify process object of given ProcessID, downgrading any PPL protections;
 * -pse  - launch program as ProtectedProcessLight-AntiMalware (PPL);
 * -psw  - launch program as ProtectedProcessLight-WinTcb (PPL);
 * -pho  - open an arbitrary process with full access
@@ -50,19 +54,20 @@ It features:
   * -drvr name - optional, driver registry key name (only valid for shellcode version 3).
 
 Example:
-+ kdu -ps 1234
-+ kdu -map c:\driverless\mysuperhack.sys
-+ kdu -dmp 666
-+ kdu -prv 1 -ps 1234
-+ kdu -prv 1 -map c:\driverless\mysuperhack.sys
-+ kdu -prv 6 -scv 3 -drvn DrvObj -map c:\install\e3600bm.sys
-+ kdu -prv 6 -scv 3 -drvn edrv -drvr e3600bl -map c:\install\e3600bl.sys
-+ kdu -dse 0
-+ kdu -dse 6
++ kdu -listcsv "c:\kdu\out.csv"
++ kdu -pm 1234 -pmv 7f
++ kdu -pss 1234
++ kdu -ps 1234 -prv 65
 + kdu -pse "C:\Windows\System32\notepad.exe C:\TEMP\words.txt"
 + kdu -psw "C:\Windows\System32\cmd.exe"
 + kdu -pho 1234 -pht -phe 3
-+ kdu -listcsv "c:\kdu\out.csv"
++ kdu -map c:\driverless\mysuperhack.sys
++ kdu -prv 1 -map c:\driverless\mysuperhack.sys
++ kdu -dmp 666
++ kdu -dse 0
++ kdu -dse 6
++ kdu -prv 6 -scv 3 -drvn DrvObj -map c:\install\e3600bm.sys
++ kdu -prv 6 -scv 3 -drvn edrv -drvr e3600bl -map c:\install\e3600bl.sys
 
 Run on Windows 11 24H2*
 
