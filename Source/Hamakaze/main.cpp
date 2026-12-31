@@ -22,26 +22,26 @@
 //Indicates use of 5-level paging (LA57).
 BOOL g_UseLA57 = FALSE;
 
+#define CMD_LIST        L"-list"
+#define CMD_LISTCSV     L"-listcsv"
+#define CMD_SI          L"-diag"
 #define CMD_PRV         L"-prv"
-#define CMD_MAP         L"-map"
-#define CMD_SCV         L"-scv"
-#define CMD_PS          L"-ps"
-#define CMD_PSS         L"-pss"
-#define CMD_PSE         L"-pse"
-#define CMD_PSW         L"-psw"
 #define CMD_PM          L"-pm"
 #define CMD_PM1         L"-pm1"
 #define CMD_PM2         L"-pm2"
 #define CMD_PMV         L"-pmv"
+#define CMD_PSS         L"-pss"
+#define CMD_PS          L"-ps"
+#define CMD_PSE         L"-pse"
+#define CMD_PSW         L"-psw"
 #define CMD_PHO         L"-pho"
 #define CMD_PHT         L"-pht"
 #define CMD_PHC         L"-phc"
 #define CMD_PHE         L"-phe"
 #define CMD_DMP         L"-dmp"
 #define CMD_DSE         L"-dse"
-#define CMD_LIST        L"-list"
-#define CMD_LISTCSV     L"-listcsv"
-#define CMD_SI          L"-diag"
+#define CMD_MAP         L"-map"
+#define CMD_SCV         L"-scv"
 #define CMD_TEST        L"-test"
 #define CMD_RNG         L"-rng"
 
@@ -55,19 +55,19 @@ BOOL g_UseLA57 = FALSE;
                      "kdu -listcsv [file] - List available providers in CSV format, optionally write to file\r\n"\
                      "kdu -diag           - Run system diagnostic for troubleshooting\r\n"\
                      "kdu -prv id         - Optional, sets provider id to be used with rest of commands, default 0\r\n"\
-                     "kdu -dmp pid        - Dump virtual memory of the given process\r\n"\
-                     "kdu -ps pid         - Disable ProtectedProcess for given pid\r\n"\
-                     "kdu -pss pid        - Disable DLL signature level for given pid\r\n"\
-                     "kdu -pse cmdline    - Launch program as PsProtectedSignerAntimalware-Light\r\n"\
-                     "kdu -psw cmdline    - Launch program as PsProtectedSignerWinTcb-Light\r\n"\
                      "kdu -pm pid         - Overwrites Process MitigationsFlags1 and 2 with 0x0 for given pid\r\n"\
                      "kdu -pm1 pid        - Overwrites Process MitigationsFlags1 with 0x0 for given pid\r\n"\
                      "kdu -pm2 pid        - Overwrites Process MitigationsFlags2 with 0x0 for given pid\r\n"\
                      "kdu -pmv value      - Optional, custom hexadecimal value to write into process mitigation flags, only with -pm/-pm1/-pm2\r\n"\
+                     "kdu -pss pid        - Disable DLL signature level for given pid\r\n"\
+                     "kdu -ps pid         - Disable ProtectedProcess for given pid\r\n"\
+                     "kdu -pse cmdline    - Launch program as PsProtectedSignerAntimalware-Light\r\n"\
+                     "kdu -psw cmdline    - Launch program as PsProtectedSignerWinTcb-Light\r\n"\
                      "kdu -pho pid        - Open a Process Handle to the given pid, patches the handle to full access in case of stripping, sets inherit to true and starts a child process, powershell default\r\n"\
-                     "kdu -pht            - Also open all threads in the given pid, patches the handles to with full access, only with pho\r\n"\
-                     "kdu -phc cmdline    - The command line of the new child process that inherits the full access process handle, only with pho\r\n"\
-                     "kdu -phe ppllevel   - The ppl level of the new child process, (none) 0-8 (max), only with pho\r\n"\
+                     "kdu -pht            - Also open all threads in the given pid, patches the handles to with full access, only with -pho\r\n"\
+                     "kdu -phc cmdline    - The command line of the new child process that inherits the full access process handle, only with -pho\r\n"\
+                     "kdu -phe ppllevel   - The ppl level of the new child process, (none) 0-8 (max), only with -pho\r\n"\
+                     "kdu -dmp pid        - Dump virtual memory of the given process\r\n"\
                      "kdu -dse value      - Write user defined value to the system DSE state flags\r\n"\
                      "kdu -map filename   - Map driver to the kernel and execute it entry point, this command have dependencies listed below\r\n"\
                      "-scv version        - Optional, select shellcode version, default 1\r\n"\
@@ -174,9 +174,9 @@ INT KDUProcessPSEObjectSwitch(
 *
 * Return values:
 *
-* TRUE - custom value supplied and parsed, stored in MitigationValue;
-* FALSE - switch not present (PS_NO_MITIGATIONS stored as default) or
-*         user input is invalid (error message displayed).
+* TRUE - custom value supplied and parsed, stored in MitigationValue, 
+*        or no value specified (PS_NO_MITIGATIONS stored as default);
+* FALSE - switch not present (PS_NO_MITIGATIONS stored as default).
 *
 */
 BOOL KDUQueryCustomMitigationValue(
@@ -198,7 +198,7 @@ BOOL KDUQueryCustomMitigationValue(
         RTL_NUMBER_OF(szValue),
         NULL))
     {
-        return FALSE;
+        return TRUE;
     }
 
     stringParam = szValue;
